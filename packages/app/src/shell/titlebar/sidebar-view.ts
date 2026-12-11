@@ -191,11 +191,10 @@ function isVisible(row: SidebarRow, state: SidebarViewState) {
   return filters.project.length === 0 || filters.project.includes(row.projectID ?? "none")
 }
 
-// A project without sessions to show keeps its group unless a filter asks for sessions it has none of.
+// A project without sessions to show keeps its group, also under a status filter, unless a server or project filter
+// leaves it out.
 function isShownEmpty(project: SidebarProject, state: SidebarViewState) {
   const filters = state.filters
-
-  if (filters.status.length > 0) return false
 
   if (filters.server.length > 0 && !filters.server.includes(project.server)) return false
 

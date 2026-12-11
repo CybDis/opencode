@@ -109,7 +109,7 @@ describe("sidebarView", () => {
       })
     })
 
-    test("keeps an empty group for a project in use without sessions to show, unless a filter excludes it", () => {
+    test("keeps an empty group for a project in use without sessions to show, unless a server or project filter excludes it", () => {
       const used = [
         { id: "p1", server: "a" },
         { id: "idle", server: "a" },
@@ -142,9 +142,10 @@ describe("sidebarView", () => {
         ],
         ["b", [["idle", 0]]],
       ])
-      expect(view(state({ grouping: "project", filters: { status: ["running"], server: [], project: [] } }))).toEqual(
-        [],
-      )
+      expect(view(state({ grouping: "project", filters: { status: ["running"], server: [], project: [] } }))).toEqual([
+        ["p1", 0],
+        ["idle", 0],
+      ])
       expect(
         view(state({ grouping: "project", filters: { status: [], server: [], project: ["p2"] } })).map(([id]) => id),
       ).toEqual(["p2"])
