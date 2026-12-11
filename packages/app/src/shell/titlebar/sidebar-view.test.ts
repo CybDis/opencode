@@ -109,6 +109,47 @@ describe("sidebarView", () => {
       })
     })
 
+    test("keeps an empty group for a project in use without sessions to show, unless a filter excludes it", () => {
+      const used = [
+        { id: "p1", server: "a" },
+        { id: "idle", server: "a" },
+        { id: "idle", server: "b" },
+      ]
+
+      const view = (input: SidebarViewState) =>
+        sidebarView(rows, input, used).groups.map((group) => [
+          group.id,
+          group.children?.map((child) => [child.id, child.rows.length]) ?? group.rows.length,
+        ])
+
+      expect(view(state({ grouping: "project", projectOrder: ["p1", "idle", "p2"] }))).toEqual([
+        ["p3", 1],
+        ["p1", 1],
+        ["idle", 0],
+        ["p2", 1],
+        ["other", 1],
+      ])
+      expect(view(state({ grouping: "server-project", projectOrder: ["idle"] }))).toEqual([
+        [
+          "a",
+          [
+            ["p2", 1],
+            ["p3", 1],
+            ["p1", 1],
+            ["idle", 0],
+            ["other", 1],
+          ],
+        ],
+        ["b", [["idle", 0]]],
+      ])
+      expect(view(state({ grouping: "project", filters: { status: ["running"], server: [], project: [] } }))).toEqual(
+        [],
+      )
+      expect(
+        view(state({ grouping: "project", filters: { status: [], server: [], project: ["p2"] } })).map(([id]) => id),
+      ).toEqual(["p2"])
+    })
+
     test("adds the projects shown but not saved yet in front, keeping the rest", () => {
       expect(withNewProjects(["p1", "gone"], ["p2", "p1", "p3"])).toEqual(["p2", "p3", "p1", "gone"])
       const order = ["p1", "gone"]

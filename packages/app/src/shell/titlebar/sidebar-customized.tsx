@@ -334,7 +334,16 @@ function CustomizedSidebarView(props: {
     return [...openRows, ...sessionRows]
   })
 
-  const result = createMemo(() => sidebarView(rows(), state()))
+  // Projects in use on this client keep their group while they have no session to show, so a new session can start there.
+  const usedProjects = createMemo(() =>
+    connected().flatMap((conn) => {
+      const server = ServerConnection.key(conn)
+
+      return (ctxOf(server)?.projects.used() ?? []).map((project) => ({ id: project.id, server }))
+    }),
+  )
+
+  const result = createMemo(() => sidebarView(rows(), state(), usedProjects()))
 
   const groups = createMemo(() => result().groups.flatMap((group) => [group, ...(group.children ?? [])]))
 
@@ -352,7 +361,15 @@ function CustomizedSidebarView(props: {
   // A project shown for the first time joins the saved order in front; projects not shown keep their place.
   createEffect(() => {
     if (!loaded()) return
-    const shown = visibleRows().flatMap((row) => (!row.archived && row.projectID ? [row.projectID] : []))
+
+    const shown = groups().flatMap((group) =>
+      group.kind === "project" &&
+      group.id !== "other" &&
+      (group.rows.length === 0 || group.rows.some((row) => !row.archived))
+        ? [group.id]
+        : [],
+    )
+
     const next = withNewProjects(view.projectOrder, shown)
 
     if (next !== view.projectOrder) setView("projectOrder", [...next])
@@ -748,7 +765,10 @@ function CustomizedSidebarView(props: {
       const conn = owner()
 
       if (value && conn)
-        settingsSurface.openProject({ server: ServerConnection.key(conn), project: copy(conn)?.worktree ?? value.worktree })
+        settingsSurface.openProject({
+          server: ServerConnection.key(conn),
+          project: copy(conn)?.worktree ?? value.worktree,
+        })
     }
 
     // Closing takes the project off this group's server, or off every server it spans.

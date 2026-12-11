@@ -90,7 +90,14 @@ export const SIDEBAR_ORDERINGS: readonly SidebarOrdering[] = ["manual", "updated
 
 export const SIDEBAR_SHOW_KEYS: readonly SidebarShowKey[] = ["recent", "subagents", "serverLabels"]
 
-export function sidebarView<R extends SidebarRow>(rows: readonly R[], state: SidebarViewState): SidebarView<R> {
+/** A project in use on a server, which keeps its group in the sidebar while it has no session to show. */
+export type SidebarProject = { id: string; server: string }
+
+export function sidebarView<R extends SidebarRow>(
+  rows: readonly R[],
+  state: SidebarViewState,
+  projects: readonly SidebarProject[] = [],
+): SidebarView<R> {
   const kept = keptRows(rows, state)
   const keys = new Set(kept.map((row) => row.key))
 
@@ -128,7 +135,12 @@ export function sidebarView<R extends SidebarRow>(rows: readonly R[], state: Sid
       .flatMap(withChildren),
   ]
 
-  const groups = buildGroups(top, withChildren, state)
+  const groups = buildGroups(
+    top,
+    withChildren,
+    state,
+    projects.filter((project) => isShownEmpty(project, state)),
+  )
 
   const open = groups.flatMap((group) => (group.collapsed ? [] : (group.children ?? [group])))
 
@@ -175,6 +187,17 @@ function isVisible(row: SidebarRow, state: SidebarViewState) {
   return filters.project.length === 0 || filters.project.includes(row.projectID ?? "none")
 }
 
+// A project without sessions to show keeps its group unless a filter asks for sessions it has none of.
+function isShownEmpty(project: SidebarProject, state: SidebarViewState) {
+  const filters = state.filters
+
+  if (filters.status.length > 0) return false
+
+  if (filters.server.length > 0 && !filters.server.includes(project.server)) return false
+
+  return filters.project.length === 0 || filters.project.includes(project.id)
+}
+
 function comparator(ordering: SidebarOrdering): (a: SidebarRow, b: SidebarRow) => number {
   if (ordering === "manual") return (a, b) => (a.open && b.open ? a.order - b.order : b.updated - a.updated)
 
@@ -199,7 +222,12 @@ type Bucket<R> = {
   rows: R[]
 }
 
-function buildGroups<R extends SidebarRow>(top: R[], withChildren: (row: R) => R[], state: SidebarViewState) {
+function buildGroups<R extends SidebarRow>(
+  top: R[],
+  withChildren: (row: R) => R[],
+  state: SidebarViewState,
+  projects: readonly SidebarProject[],
+) {
   const collapsed = state.collapsed
 
   if (state.grouping === "none") {
@@ -207,23 +235,34 @@ function buildGroups<R extends SidebarRow>(top: R[], withChildren: (row: R) => R
   }
 
   if (state.grouping === "project") {
-    return projectBuckets(top, "", undefined, state.projectOrder).map((bucket) => leaf(bucket, withChildren, collapsed))
+    return projectBuckets(
+      top,
+      projects.map((project) => project.id),
+      "",
+      undefined,
+      state.projectOrder,
+    ).map((bucket) => leaf(bucket, withChildren, collapsed))
   }
 
-  const servers = [...Map.groupBy(top, (row) => row.server)]
-
   if (state.grouping === "server") {
-    return servers.map(([server, rows]) =>
+    return [...Map.groupBy(top, (row) => row.server)].map(([server, rows]) =>
       leaf({ key: `server:${server}`, kind: "server", id: server, server, rows }, withChildren, collapsed),
     )
   }
 
-  return servers.map(([server, rows]): SidebarGroup<R> => {
+  // A server whose projects have no sessions to show still lists them, after the servers that have sessions.
+  const servers = [...new Set([...top.map((row) => row.server), ...projects.map((project) => project.server)])]
+
+  return servers.map((server): SidebarGroup<R> => {
     const key = `server:${server}`
 
-    const nested = projectBuckets(rows, `${key}/`, server, state.projectOrder).map((bucket) =>
-      leaf(bucket, withChildren, collapsed),
-    )
+    const nested = projectBuckets(
+      top.filter((row) => row.server === server),
+      projects.flatMap((project) => (project.server === server ? [project.id] : [])),
+      `${key}/`,
+      server,
+      state.projectOrder,
+    ).map((bucket) => leaf(bucket, withChildren, collapsed))
 
     return {
       key,
@@ -239,13 +278,14 @@ function buildGroups<R extends SidebarRow>(top: R[], withChildren: (row: R) => R
   })
 }
 
-/** Project buckets in first-row order, with rows lacking a project in a trailing "other" bucket. */
 /**
  * Project buckets in the saved order, so a group keeps its place whatever its sessions do. Projects missing from it
- * come first in the order their rows first appear; rows lacking a project go to a trailing "other" bucket.
+ * come first in the order their rows first appear; `empty` projects without rows follow theirs with no rows; rows
+ * lacking a project go to a trailing "other" bucket.
  */
 function projectBuckets<R extends SidebarRow>(
   rows: R[],
+  empty: readonly string[],
   prefix: string,
   server: string | undefined,
   order: readonly string[],
@@ -255,7 +295,13 @@ function projectBuckets<R extends SidebarRow>(
   const place = (projectID: string | undefined) =>
     projectID === undefined ? Number.POSITIVE_INFINITY : (rank.get(projectID) ?? -1)
 
-  return [...Map.groupBy(rows, (row) => row.projectID)]
+  const grouped = Map.groupBy(rows, (row) => row.projectID)
+
+  empty.forEach((id) => {
+    if (!grouped.has(id)) grouped.set(id, [])
+  })
+
+  return [...grouped]
     .toSorted(([a], [b]) => place(a) - place(b))
     .map(([projectID, rows]) => {
       const id = projectID ?? "other"
