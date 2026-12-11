@@ -1,5 +1,6 @@
 //! HTTP transport abstraction, middleware chain, per-phase timeouts, and SSE/WebSocket seams.
 
+pub mod aws_eventstream;
 #[cfg(feature = "reqwest-transport")]
 pub mod reqwest_transport;
 pub mod sse;

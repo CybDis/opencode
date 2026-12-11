@@ -97,6 +97,18 @@ pub struct CacheHint {
     pub ttl: Option<String>,
 }
 
+impl CacheHint {
+    pub fn ephemeral() -> Self {
+        Self { ttl: None }
+    }
+
+    pub fn with_ttl(ttl: impl Into<String>) -> Self {
+        Self {
+            ttl: Some(ttl.into()),
+        }
+    }
+}
+
 /// Request-level prompt cache policy.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -107,6 +119,18 @@ pub enum CachePolicy {
         #[serde(skip_serializing_if = "Option::is_none")]
         ttl: Option<String>,
     },
+}
+
+impl CachePolicy {
+    pub fn explicit() -> Self {
+        Self::Explicit { ttl: None }
+    }
+
+    pub fn explicit_ttl(ttl: impl Into<String>) -> Self {
+        Self::Explicit {
+            ttl: Some(ttl.into()),
+        }
+    }
 }
 
 /// Request-body compression encoding.
@@ -295,6 +319,24 @@ pub struct Capabilities {
     pub strict_tools: Option<bool>,
     #[serde(rename = "affinity", skip_serializing_if = "Option::is_none")]
     pub affinity: Option<bool>,
+    #[serde(
+        rename = "explicitCache",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub explicit_cache: Option<bool>,
+    #[serde(
+        rename = "explicitCacheTargets",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub explicit_cache_targets: Option<Vec<String>>,
+    #[serde(
+        rename = "reasoningBlockBinding",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub reasoning_block_binding: Option<bool>,
 }
 
 /// Host/model compatibility overrides read by protocols.
