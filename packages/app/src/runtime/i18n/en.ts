@@ -1103,6 +1103,8 @@ export const dict = {
   "settings.general.row.tabGrouping.server": "By server",
   "sidebar.sessions": "Sessions",
   "sidebar.organize.openTab": "Open tab",
+  "sidebar.organize.showSubagents": "Show subagents",
+  "sidebar.organize.hideSubagents": "Hide subagents",
   "sidebar.view.sessions": "Sessions",
   "sidebar.view.options": "View options",
   "sidebar.view.grouping": "Group by",

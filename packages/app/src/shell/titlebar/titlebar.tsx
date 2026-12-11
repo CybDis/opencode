@@ -362,6 +362,7 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
                 tabFooter={grouped?.tabFooter}
                 tabLabel={grouped?.tabLabel}
                 tabMenu={grouped?.tabMenu}
+                tabDisclosure={grouped?.tabDisclosure}
                 tabMuted={grouped?.tabMuted}
                 leading={grouped?.leading}
                 tabs={tabs.visible}

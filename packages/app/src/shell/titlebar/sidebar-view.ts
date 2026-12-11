@@ -58,6 +58,13 @@ export type SidebarGroup<R extends SidebarRow> = {
 
 export type SidebarView<R extends SidebarRow> = {
   groups: SidebarGroup<R>[]
+  /** Keys of the rows that have visible subagent rows, and so can be expanded or collapsed. */
+  parents: Set<string>
+}
+
+/** The `collapsed` key that folds a session's subagent rows away. */
+export function sessionCollapseKey(rowKey: string) {
+  return `session:${rowKey}`
 }
 
 export const SIDEBAR_STATUSES: readonly SidebarStatus[] = ["running", "input", "unread", "failed", "idle"]
@@ -83,12 +90,33 @@ export function sidebarView<R extends SidebarRow>(rows: readonly R[], state: Sid
     .filter((row) => row.parentKey === undefined || !keys.has(row.parentKey))
     .toSorted((a, b) => Number(b.open) - Number(a.open) || compare(a, b) || byKey(a, b))
 
+  // A collapsed session still shows the branch that leads to the current session, so it stays under its parent.
+  const byRow = new Map(kept.map((row) => [row.key, row]))
+
+  const lineage = (row: R | undefined, keys: string[]): string[] =>
+    !row || keys.includes(row.key)
+      ? keys
+      : lineage(row.parentKey ? byRow.get(row.parentKey) : undefined, [...keys, row.key])
+
+  const activePath = new Set(
+    lineage(
+      kept.find((row) => row.active),
+      [],
+    ),
+  )
+
   const withChildren = (row: R): R[] => [
     row,
-    ...(children.get(row.key) ?? []).toSorted((a, b) => b.updated - a.updated || byKey(a, b)).flatMap(withChildren),
+    ...(children.get(row.key) ?? [])
+      .filter((child) => !state.collapsed[sessionCollapseKey(row.key)] || activePath.has(child.key))
+      .toSorted((a, b) => b.updated - a.updated || byKey(a, b))
+      .flatMap(withChildren),
   ]
 
-  return { groups: buildGroups(top, withChildren, state) }
+  return {
+    groups: buildGroups(top, withChildren, state),
+    parents: new Set([...children.keys()].filter((key) => key !== undefined)),
+  }
 }
 
 const ATTENTION: Record<SidebarStatus, number> = { input: 0, failed: 1, unread: 2, running: 3, idle: 4 }

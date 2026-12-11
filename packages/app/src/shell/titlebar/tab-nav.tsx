@@ -67,6 +67,49 @@ type SessionTabActions = TabCloseActions & {
   onDelete: () => void
 }
 
+/** Expands or collapses a sidebar session's subagent rows. */
+export type SubagentDisclosure = { expanded: boolean; onToggle: () => void }
+
+/**
+ * The chevron in a sidebar row's leading slot. It sits beside the row's link or button, never inside it, and keeps
+ * presses to itself so they neither navigate, close the tab nor start a drag.
+ */
+export function SubagentDisclosureButton(props: { disclosure: SubagentDisclosure; style?: JSX.CSSProperties }) {
+  const language = useLanguage()
+
+  const label = () =>
+    language.t(props.disclosure.expanded ? "sidebar.organize.hideSubagents" : "sidebar.organize.showSubagents")
+
+  const stop = (event: Event) => event.stopPropagation()
+
+  return (
+    <button
+      type="button"
+      data-slot="subagent-disclosure"
+      aria-expanded={props.disclosure.expanded}
+      aria-label={label()}
+      title={label()}
+      style={props.style}
+      on:pointerdown={stop}
+      on:mousedown={(event) => {
+        event.stopPropagation()
+
+        if (event.button === MIDDLE_MOUSE_BUTTON) event.preventDefault()
+      }}
+      on:auxclick={(event) => {
+        event.preventDefault()
+        event.stopPropagation()
+      }}
+      onClick={(event) => {
+        event.stopPropagation()
+        props.disclosure.onToggle()
+      }}
+    >
+      <Icon name="chevron-down" size="small" />
+    </button>
+  )
+}
+
 /** A session row: an open tab with its close actions, or a list row with its own menu that can start the inline rename. */
 export function TabNavItem(
   props: (SessionTabActions | { menu: (rename: () => void) => JSX.Element }) & {
@@ -87,6 +130,8 @@ export function TabNavItem(
     muted?: boolean
     /** Menu items shown above an open tab's own. */
     menuItems?: () => JSX.Element
+    /** A chevron in the leading slot that folds the session's subagent rows. */
+    disclosure?: SubagentDisclosure
     /** Runs on a middle click for a row without close actions, such as a pinned session. */
     onMiddleClick?: () => void
     fallbackTitle?: string
@@ -454,6 +499,7 @@ export function TabNavItem(
       data-title-overflow={titleOverflowing()}
       data-editing={editing()}
       data-avatar={props.hideAvatar ? "hidden" : undefined}
+      data-disclosure={props.disclosure ? (props.disclosure.expanded ? "expanded" : "collapsed") : undefined}
       class="group relative flex h-7 w-full min-w-0 select-none flex-row items-center gap-1.5 overflow-hidden whitespace-nowrap rounded-[6px] px-1.5 [container-type:inline-size]"
       classList={{ invisible: props.hidden }}
       data-active={props.active}
@@ -582,6 +628,7 @@ export function TabNavItem(
           }}
         />
       </Menu.Context.Trigger>
+      <Show when={props.disclosure}>{(disclosure) => <SubagentDisclosureButton disclosure={disclosure()} />}</Show>
       <Show when={props.label}>
         {(label) => (
           <span

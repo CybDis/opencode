@@ -617,6 +617,46 @@ test("closing a tab in the customized sidebar keeps the list where it was scroll
   expect(await scroll.evaluate((element) => element.scrollTop)).toBe(200)
 })
 
+test("a session's chevron folds its subagent rows in the customized sidebar", async ({ page }) => {
+  const parent = session({ id: "ses_fold_parent", directory: directoryA, title: "Fold parent" })
+
+  const child = session({ id: "ses_fold_child", directory: directoryA, title: "Fold child", parentID: parent.id })
+
+  await mockServers(page, {
+    [SERVER]: {
+      directory: directoryA,
+      project: project({ id: "proj_fold", directory: directoryA }),
+      provider: { all: [], connected: [], default: {} },
+      sessions: [parent, child],
+      pageMessages: () => ({ items: [] }),
+    },
+  })
+  await seed(page, {
+    tabs: [parent.id],
+    settings: { appearance: { tabLayout: "vertical" }, general: { sidebarOrganize: "customize" } },
+  })
+  await page.goto(sessionHref(parent.id))
+  await expectSessionTitle(page, parent.title)
+
+  const sidebar = page.locator('[data-slot="vertical-tabs"]')
+
+  await page.getByRole("button", { name: "View options" }).click()
+  await page.getByRole("menuitem", { name: /^Show/ }).click()
+  await page.getByRole("menuitemcheckbox", { name: "Subagents", exact: true }).click()
+  await page.keyboard.press("Escape")
+  await page.keyboard.press("Escape")
+  await expect(sidebar.getByRole("button", { name: child.title, exact: true })).toBeVisible()
+
+  await sidebar.getByRole("button", { name: "Hide subagents", exact: true }).click()
+  await expect(sidebar.getByRole("button", { name: child.title, exact: true })).toHaveCount(0)
+  // The chevron keeps focus and leaves the current session where it was.
+  await expect(sidebar.getByRole("button", { name: "Show subagents", exact: true })).toBeFocused()
+  await expectPath(page, sessionHref(parent.id))
+
+  await sidebar.getByRole("button", { name: "Show subagents", exact: true }).click()
+  await expect(sidebar.getByRole("button", { name: child.title, exact: true })).toBeVisible()
+})
+
 test("deleting a session's tab in the customized sidebar removes it from the list too", async ({ page }) => {
   const first = session({ id: "ses_delete_first", directory: directoryA, title: "Delete me" })
 

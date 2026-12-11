@@ -31,7 +31,7 @@ import {
 } from "./session-rename-dialog-machine"
 import type { Project } from "@/runtime/server/types"
 import { ProjectIcon } from "@/shell/layout/project-icon"
-import { MutedIcon } from "./tab-nav"
+import { MutedIcon, SubagentDisclosureButton, type SubagentDisclosure } from "./tab-nav"
 import "./tab-nav.css"
 
 export function ProjectSessionRow(props: {
@@ -49,6 +49,8 @@ export function ProjectSessionRow(props: {
   muted?: boolean
   /** Menu items shown above the row's own. */
   menuItems?: () => JSX.Element
+  /** A chevron before the title that folds the session's subagent rows. */
+  disclosure?: SubagentDisclosure
   onOpen: () => void
 }) {
   const language = useLanguage()
@@ -131,112 +133,134 @@ export function ProjectSessionRow(props: {
     )
   }
 
+  // The chevron takes the leading icon's place only while it shows; nested rows have a free slot before the title.
+  const leading = () => !props.depth && (props.openTab || !!props.project)
+
   return (
-    <Menu.Context modal={false}>
-      <Menu.Context.Trigger
-        as="button"
-        type="button"
-        data-titlebar-tab-action
-        data-state={props.active ? "pressed" : undefined}
-        class="relative flex h-7 w-full shrink-0 items-center gap-2 rounded-[6px] ps-8 pe-2 text-start text-[13px] leading-[var(--line-height-compact)] font-medium"
-        classList={{ "text-v2-text-text-base": props.active, "text-v2-text-text-faint": !props.active }}
-        aria-current={props.active ? "page" : undefined}
-        title={sessionLabel(props.session)}
-        style={props.depth ? { "padding-inline-start": `calc(2rem + ${props.depth * 14}px)` } : undefined}
-        onClick={props.onOpen}
-      >
-        <Show when={props.project && !props.openTab ? props.project : undefined}>
-          {(project) => (
-            <span class="absolute start-2 top-1/2 flex size-4 -translate-y-1/2 items-center justify-center">
-              <ProjectIcon project={project()} />
-            </span>
-          )}
-        </Show>
-        <Show when={props.openTab}>
-          <span
-            role="img"
-            aria-label={language.t("sidebar.organize.openTab")}
-            title={language.t("sidebar.organize.openTab")}
-            class="absolute start-2 top-1/2 flex size-4 -translate-y-1/2 items-center justify-center"
-          >
-            <span class="size-1 rounded-full bg-v2-icon-icon-faint" />
-          </span>
-        </Show>
-        <span class="min-w-0 flex-1 truncate" dir="auto">
-          {sessionLabel(props.session)}
-        </span>
-        <Show when={props.label}>
-          {(label) => (
-            <span class="max-w-[40%] shrink-0 truncate text-[11px] leading-[var(--line-height-compact)] text-v2-text-text-faint [font-weight:400]">
-              {label()}
-            </span>
-          )}
-        </Show>
-        <span class="flex size-4 shrink-0 items-center justify-center">
-          <Show
-            when={status.loading()}
-            fallback={
-              <Show when={!props.muted} fallback={<MutedIcon class="text-v2-icon-icon-faint" />}>
-                <Show when={status.unread() && !props.active}>
-                  <span class="size-1.5 rounded-full bg-v2-text-text-base" />
-                </Show>
-              </Show>
-            }
-          >
-            <ActivityRing width={14} height={14} />
-          </Show>
-        </span>
-      </Menu.Context.Trigger>
-      <Menu.Context.Portal>
-        <Menu.Context.Content
-          onCloseAutoFocus={(event) => {
-            if (dialog.active) event.preventDefault()
-          }}
+    <div
+      data-sidebar-session-row
+      data-leading={leading() ? "occupied" : undefined}
+      data-disclosure={props.disclosure ? (props.disclosure.expanded ? "expanded" : "collapsed") : undefined}
+      class="relative flex w-full shrink-0"
+    >
+      <Menu.Context modal={false}>
+        <Menu.Context.Trigger
+          as="button"
+          type="button"
+          data-titlebar-tab-action
+          data-state={props.active ? "pressed" : undefined}
+          class="relative flex h-7 w-full shrink-0 items-center gap-2 rounded-[6px] ps-8 pe-2 text-start text-[13px] leading-[var(--line-height-compact)] font-medium"
+          classList={{ "text-v2-text-text-base": props.active, "text-v2-text-text-faint": !props.active }}
+          aria-current={props.active ? "page" : undefined}
+          title={sessionLabel(props.session)}
+          style={props.depth ? { "padding-inline-start": `calc(2rem + ${props.depth * 14}px)` } : undefined}
+          onClick={props.onOpen}
         >
-          <Show when={props.menuItems}>
-            {(items) => (
-              <>
-                {items()()}
-                <Menu.Separator />
-              </>
+          <Show when={props.project && !props.openTab ? props.project : undefined}>
+            {(project) => (
+              <span
+                data-slot="row-leading"
+                class="absolute start-2 top-1/2 flex size-4 -translate-y-1/2 items-center justify-center"
+              >
+                <ProjectIcon project={project()} />
+              </span>
             )}
           </Show>
-          <Menu.Item
-            disabled={!ctx() || titleRegenerator.regenerating(exportTarget())}
-            onSelect={() =>
-              dialog.show(() => (
-                <RenameDialog
-                  title={sessionLabel(props.session)}
-                  onRename={(title) => rename(props.server, props.session, title)}
-                />
-              ))
-            }
+          <Show when={props.openTab}>
+            <span
+              role="img"
+              aria-label={language.t("sidebar.organize.openTab")}
+              title={language.t("sidebar.organize.openTab")}
+              data-slot="row-leading"
+              class="absolute start-2 top-1/2 flex size-4 -translate-y-1/2 items-center justify-center"
+            >
+              <span class="size-1 rounded-full bg-v2-icon-icon-faint" />
+            </span>
+          </Show>
+          <span class="min-w-0 flex-1 truncate" dir="auto">
+            {sessionLabel(props.session)}
+          </span>
+          <Show when={props.label}>
+            {(label) => (
+              <span class="max-w-[40%] shrink-0 truncate text-[11px] leading-[var(--line-height-compact)] text-v2-text-text-faint [font-weight:400]">
+                {label()}
+              </span>
+            )}
+          </Show>
+          <span class="flex size-4 shrink-0 items-center justify-center">
+            <Show
+              when={status.loading()}
+              fallback={
+                <Show when={!props.muted} fallback={<MutedIcon class="text-v2-icon-icon-faint" />}>
+                  <Show when={status.unread() && !props.active}>
+                    <span class="size-1.5 rounded-full bg-v2-text-text-base" />
+                  </Show>
+                </Show>
+              }
+            >
+              <ActivityRing width={14} height={14} />
+            </Show>
+          </span>
+        </Menu.Context.Trigger>
+        <Menu.Context.Portal>
+          <Menu.Context.Content
+            onCloseAutoFocus={(event) => {
+              if (dialog.active) event.preventDefault()
+            }}
           >
-            {language.t("common.rename")}
-          </Menu.Item>
-          <Menu.Item
-            disabled={!ctx() || !!props.session.parentID || titleRegenerator.regenerating(exportTarget())}
-            onSelect={() => titleRegenerator.regenerate({ ...exportTarget(), previousTitle: props.session.title })}
-          >
-            {language.t("common.regenerateTitle")}
-          </Menu.Item>
-          <SessionReadMenuItem server={props.server} session={props.session} />
-          <Menu.Separator />
-          <SessionCopyMenu server={props.server} session={props.session} />
-          <Menu.Item
-            disabled={!ctx() || exporter.exporting(exportTarget())}
-            onSelect={() => exporter.export(exportTarget())}
-          >
-            {language.t("common.export")}…
-          </Menu.Item>
-          <Menu.Separator />
-          <ArchiveSessionMenuItem server={props.server} session={props.session} />
-          <Menu.Item disabled={!ctx()} onSelect={() => dialog.show(() => <DeleteDialog />)}>
-            {language.t("common.delete")}…
-          </Menu.Item>
-        </Menu.Context.Content>
-      </Menu.Context.Portal>
-    </Menu.Context>
+            <Show when={props.menuItems}>
+              {(items) => (
+                <>
+                  {items()()}
+                  <Menu.Separator />
+                </>
+              )}
+            </Show>
+            <Menu.Item
+              disabled={!ctx() || titleRegenerator.regenerating(exportTarget())}
+              onSelect={() =>
+                dialog.show(() => (
+                  <RenameDialog
+                    title={sessionLabel(props.session)}
+                    onRename={(title) => rename(props.server, props.session, title)}
+                  />
+                ))
+              }
+            >
+              {language.t("common.rename")}
+            </Menu.Item>
+            <Menu.Item
+              disabled={!ctx() || !!props.session.parentID || titleRegenerator.regenerating(exportTarget())}
+              onSelect={() => titleRegenerator.regenerate({ ...exportTarget(), previousTitle: props.session.title })}
+            >
+              {language.t("common.regenerateTitle")}
+            </Menu.Item>
+            <SessionReadMenuItem server={props.server} session={props.session} />
+            <Menu.Separator />
+            <SessionCopyMenu server={props.server} session={props.session} />
+            <Menu.Item
+              disabled={!ctx() || exporter.exporting(exportTarget())}
+              onSelect={() => exporter.export(exportTarget())}
+            >
+              {language.t("common.export")}…
+            </Menu.Item>
+            <Menu.Separator />
+            <ArchiveSessionMenuItem server={props.server} session={props.session} />
+            <Menu.Item disabled={!ctx()} onSelect={() => dialog.show(() => <DeleteDialog />)}>
+              {language.t("common.delete")}…
+            </Menu.Item>
+          </Menu.Context.Content>
+        </Menu.Context.Portal>
+      </Menu.Context>
+      <Show when={props.disclosure}>
+        {(disclosure) => (
+          <SubagentDisclosureButton
+            disclosure={disclosure()}
+            style={{ "inset-inline-start": `calc(0.5rem + ${(props.depth ?? 0) * 14}px)` }}
+          />
+        )}
+      </Show>
+    </div>
   )
 }
 
@@ -256,9 +280,7 @@ export function ArchiveSessionMenuItem(props: { server: ServerConnection.Key; se
     if (!current || !session) return
     void current.sdk.api.session
       .update({ sessionID: session.id, archived: true })
-      .then(() =>
-        notifySessionTabsRemoved({ server, directory: session.location.directory, sessionIDs: [session.id] }),
-      )
+      .then(() => notifySessionTabsRemoved({ server, directory: session.location.directory, sessionIDs: [session.id] }))
       .catch((cause) =>
         showToast({
           title: language.t("common.requestFailed"),
@@ -268,7 +290,10 @@ export function ArchiveSessionMenuItem(props: { server: ServerConnection.Key; se
   }
 
   return (
-    <Menu.Item disabled={!props.session || !!props.session.parentID || props.session.time.archived !== undefined} onSelect={archive}>
+    <Menu.Item
+      disabled={!props.session || !!props.session.parentID || props.session.time.archived !== undefined}
+      onSelect={archive}
+    >
       {language.t("common.archive")}
     </Menu.Item>
   )

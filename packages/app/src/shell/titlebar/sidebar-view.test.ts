@@ -73,6 +73,45 @@ describe("sidebarView", () => {
     ])
   })
 
+  describe("collapsed sessions", () => {
+    const tree = (active?: string) => [
+      row({ key: "parent", order: 0 }),
+      row({ key: "child", open: false, parentKey: "parent", updated: 2, active: active === "child" }),
+      row({ key: "grandchild", open: false, parentKey: "child", active: active === "grandchild" }),
+      row({ key: "sibling", open: false, parentKey: "parent", updated: 1 }),
+      row({ key: "other", order: 1 }),
+    ]
+
+    test.each([
+      ["expanded by default", {}, undefined, ["parent", "child", "grandchild", "sibling", "other"]],
+      ["collapsed parent hides every descendant", { "session:parent": true }, undefined, ["parent", "other"]],
+      [
+        "collapsed nested row hides only its branch",
+        { "session:child": true },
+        undefined,
+        ["parent", "child", "sibling", "other"],
+      ],
+      [
+        "keeps the active grandchild and its ancestors",
+        { "session:parent": true, "session:child": true },
+        "grandchild",
+        ["parent", "child", "grandchild", "other"],
+      ],
+    ] as const)("%s", (_, collapsed, active, expected) => {
+      expect(keys(tree(active), state({ collapsed }))).toEqual([...expected])
+    })
+
+    test("reports rows with visible subagents whether or not they are collapsed", () => {
+      expect([...sidebarView(tree(), state({ collapsed: { "session:parent": true } })).parents].toSorted()).toEqual([
+        "child",
+        "parent",
+      ])
+      expect(
+        sidebarView(tree(), state({ show: { recent: true, subagents: false, serverLabels: false } })).parents.size,
+      ).toBe(0)
+    })
+  })
+
   test("merges a project across servers in project grouping and splits it per server", () => {
     const rows = [
       row({ key: "a1", server: "a", projectID: "p1", order: 0 }),

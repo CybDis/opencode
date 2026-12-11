@@ -574,3 +574,64 @@
   outline: 2px solid var(--v2-border-border-focus);
   outline-offset: -2px;
 }
+
+/* The chevron that folds a sidebar session's subagent rows sits over the row's leading slot. */
+[data-slot="subagent-disclosure"] {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  bottom: 0;
+  inset-inline-start: 6px;
+  display: flex;
+  width: 16px;
+  height: 16px;
+  margin-block: auto;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  color: var(--v2-icon-icon-muted);
+}
+
+[data-slot="subagent-disclosure"]:hover {
+  color: var(--v2-icon-icon-base);
+}
+
+[data-slot="subagent-disclosure"][aria-expanded="false"] > * {
+  transform: rotate(-90deg);
+}
+
+[data-slot="subagent-disclosure"][aria-expanded="false"]:dir(rtl) > * {
+  transform: rotate(90deg);
+}
+
+/* Where the leading slot shows an avatar, the chevron takes its place on hover, focus or while collapsed. */
+:is([data-titlebar-tab][data-disclosure]:not([data-avatar="hidden"]), [data-sidebar-session-row][data-leading])
+  [data-slot="subagent-disclosure"] {
+  opacity: 0;
+}
+
+:is([data-titlebar-tab][data-disclosure], [data-sidebar-session-row][data-disclosure]):is(
+    :hover,
+    :focus-within,
+    [data-disclosure="collapsed"]
+  )
+  [data-slot="subagent-disclosure"] {
+  opacity: 1;
+}
+
+[data-titlebar-tab][data-disclosure]:is(:hover, :focus-within, [data-disclosure="collapsed"])
+  [data-slot="project-avatar-slot"],
+[data-sidebar-session-row][data-leading]:is(:hover, :focus-within, [data-disclosure="collapsed"])
+  [data-slot="row-leading"] {
+  visibility: hidden;
+}
+
+/* Shortcut numbers keep the leading slot while the mod key is held. */
+[data-shortcut-hints] [data-titlebar-tab][data-disclosure] [data-slot="subagent-disclosure"] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+[data-shortcut-hints] [data-titlebar-tab][data-disclosure] [data-slot="project-avatar-slot"] {
+  visibility: visible;
+}

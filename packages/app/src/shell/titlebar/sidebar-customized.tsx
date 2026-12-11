@@ -22,11 +22,13 @@ import { createProjectSessionActions } from "@/shell/tabs/project-sessions"
 import { tabKey, useTabs, type SessionTab, type Tab } from "@/shell/tabs/tabs"
 import { ArchiveSessionMenuItem, ProjectSessionRow } from "./project-session-row"
 import { isSidebarSessionActivity, mergeSidebarSessions } from "./sidebar-sessions"
+import type { SubagentDisclosure } from "./tab-nav"
 import type { TabStripLeading, TabStripSection } from "./tab-strip"
 import { SidebarViewMenu } from "./sidebar-view-menu"
 import {
   SIDEBAR_GROUPINGS,
   SIDEBAR_ORDERINGS,
+  sessionCollapseKey,
   sidebarView,
   type SidebarFilterKind,
   type SidebarFilters,
@@ -107,6 +109,7 @@ export type SidebarStripGrouping = {
   tabFooter?: (tab: Tab) => JSX.Element | undefined
   tabLabel?: (tab: Tab) => string | undefined
   tabMenu?: (tab: SessionTab) => JSX.Element
+  tabDisclosure?: (tab: SessionTab) => SubagentDisclosure | undefined
   tabMuted?: (tab: SessionTab) => boolean
   leading?: TabStripLeading
 }
@@ -374,6 +377,17 @@ export function SidebarCustomized(props: {
     return projectLabels().get(row.projectID) ?? row.project
   }
 
+  // A session with visible subagent rows folds them away; the fold is saved with the rest of the view.
+  const disclosureOf = (key: string): SubagentDisclosure | undefined => {
+    if (!result().parents.has(key)) return
+    const collapseKey = sessionCollapseKey(key)
+
+    return {
+      expanded: !view.collapsed[collapseKey],
+      onToggle: () => setView("collapsed", collapseKey, !view.collapsed[collapseKey]),
+    }
+  }
+
   // Rows render from their key and read the live row, so a session update changes props in place instead of rebuilding them.
   function SessionRowItem(rowProps: { rowKey: string; flat?: boolean }) {
     const row = () => rowByKey().get(rowProps.rowKey)
@@ -397,6 +411,7 @@ export function SidebarCustomized(props: {
             label={showLabel(value().row, group())}
             depth={rowProps.flat ? 0 : depthOf(value().row, rowByKey())}
             project={avatarOf(value().row, group())}
+            disclosure={disclosureOf(rowProps.rowKey)}
             onOpen={() => openSession(value().row)}
           />
         )}
@@ -523,6 +538,8 @@ export function SidebarCustomized(props: {
 
     return row ? showLabel(row, groupOf(key)) : undefined
   }
+
+  const tabDisclosure = (tab: SessionTab) => disclosureOf(sessionRowKey(tab.server, tab.sessionId))
 
   const tabMenu = (tab: SessionTab) => (
     <ArchiveSessionMenuItem server={tab.server} session={ctxOf(tab.server)?.data.session.get(tab.sessionId)} />
@@ -732,6 +749,7 @@ export function SidebarCustomized(props: {
           tabFooter,
           tabLabel,
           tabMenu,
+          tabDisclosure,
         })}
         <Show when={filterCount() > 0 && !visibleRows().some((row) => !row.active)}>
           <div class="px-2 py-2 text-12-regular text-v2-text-text-faint">

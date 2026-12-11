@@ -20,7 +20,7 @@ import { RestrictToHorizontalAxis, RestrictToVerticalAxis } from "@dnd-kit/abstr
 import { RestrictToElement } from "@dnd-kit/dom/modifiers"
 import { arrayMove } from "@/runtime/array-move"
 import { tabHref, type SessionTab, type Tab } from "@/shell/tabs/tabs"
-import { DraftTabItem, TabNavItem, type TabCloseActions } from "@/shell/titlebar/tab-nav"
+import { DraftTabItem, TabNavItem, type SubagentDisclosure, type TabCloseActions } from "@/shell/titlebar/tab-nav"
 import { useGlobal, type ServerCtx } from "@/runtime/server/runtime"
 import { useLanguage } from "@/runtime/i18n/language"
 import { useCommand } from "@/shell/commands/command"
@@ -78,6 +78,7 @@ function SessionTabSlot(
     fallbackDirectory?: string
     muted?: boolean
     menuItems?: () => JSX.Element
+    disclosure?: SubagentDisclosure
     customDrag?: boolean
     dragSource?: boolean
     offsetY?: number
@@ -151,6 +152,7 @@ function SessionTabSlot(
         fallbackDirectory={props.fallbackDirectory}
         muted={props.muted}
         menuItems={props.menuItems}
+        disclosure={props.disclosure}
         onDelete={props.onDelete}
         onNavigate={() => props.onNavigate(ref)}
         onClose={props.onClose}
@@ -184,6 +186,7 @@ function SessionTabEntry(
     shortcut?: number
     muted?: boolean
     menuItems?: () => JSX.Element
+    disclosure?: SubagentDisclosure
     customDrag?: boolean
     dragSource?: boolean
     offsetY?: number
@@ -272,6 +275,7 @@ function SessionTabEntry(
         fallbackDirectory={props.view.fallbackDirectory}
         muted={props.muted}
         menuItems={props.menuItems}
+        disclosure={props.disclosure}
         customDrag={props.customDrag}
         dragSource={props.dragSource}
         offsetY={props.offsetY}
@@ -666,6 +670,8 @@ export function TitlebarTabStrip(props: {
   tabLabel?: (tab: Tab) => string | undefined
   /** Vertical only: menu items shown above a session tab's own. */
   tabMenu?: (tab: SessionTab) => JSX.Element
+  /** Vertical only: the chevron that folds a session tab's subagent rows. */
+  tabDisclosure?: (tab: SessionTab) => SubagentDisclosure | undefined
   /** Vertical only: whether a session tab is muted, which swaps its unread dot for a muted mark. */
   tabMuted?: (tab: SessionTab) => boolean
   /** Rows that share the tabs' shortcuts and are numbered first (e.g. pinned sessions). Side tabs only render `content`. */
@@ -849,6 +855,7 @@ export function TitlebarTabStrip(props: {
           shortcut={shortcutNumber()}
           muted={vertical() ? props.tabMuted?.(tab) : undefined}
           menuItems={vertical() && props.tabMenu ? () => props.tabMenu?.(tab) : undefined}
+          disclosure={vertical() ? props.tabDisclosure?.(tab) : undefined}
           customDrag={!!customDrag()}
           dragSource={customDrag()?.isDraggingTab(id)}
           offsetY={customDrag()?.tabTransformY(id)}
