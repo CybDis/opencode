@@ -8,6 +8,8 @@ target=/Applications/OpenCode.app
 dir="$HOME/Library/Application Support/OpenCodeLocal"
 staged="$dir/staged.app"
 version() { /usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$1/Contents/Info.plist" }
+# When the build was made: ditto keeps the build's file times, so Info.plist dates the build, not the copy.
+built() { stat -f %Sm -t '%d.%m. %H:%M' "$1/Contents/Info.plist" }
 notify() { osascript -e "display notification \"$1\" with title \"OpenCode\"" }
 
 if [[ -n $1 ]]; then
@@ -22,7 +24,7 @@ if [[ -n $1 ]]; then
   ditto "$1" "$dir/incoming.app"
   mv "$dir/incoming.app" "$staged"
   rm -f "$dir/failed"
-  print "Bereitgelegt: $(version $staged). Wird installiert, sobald OpenCode beendet ist."
+  print "Bereitgelegt: $(version $staged) (Stand vom $(built $staged)). Wird installiert, sobald OpenCode beendet ist."
   exit 0
 fi
 
@@ -39,4 +41,4 @@ if ! mv "$staged" "$target"; then
   failed
 fi
 print "$(date) installiert: $(version $target)"
-notify "Version $(version $target) ist installiert"
+notify "Version $(version $target) (Stand vom $(built $target)) ist installiert"
