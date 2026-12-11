@@ -48,7 +48,7 @@ export const register = Effect.fn("ClaudeSessionHooks.register")(function* (ctx:
             return new ToolMessage({ ...message, content: message.content.map(flagToolError) })
           if (message.role !== "assistant") return message
           const content = message.content.map((part) => (part.type === "tool-result" ? flagToolError(part) : part))
-          return new AssistantMessage({ ...message, content })
+          return new AssistantMessage({ ...message, native: message.providerMetadata, content })
         })
       }),
     { providerID: ClaudeProvider.ID },
