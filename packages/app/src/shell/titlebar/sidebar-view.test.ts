@@ -101,14 +101,21 @@ describe("sidebarView", () => {
       expect(keys(tree(active), state({ collapsed }))).toEqual([...expected])
     })
 
-    test("reports rows with visible subagents whether or not they are collapsed", () => {
-      expect([...sidebarView(tree(), state({ collapsed: { "session:parent": true } })).parents].toSorted()).toEqual([
-        "child",
-        "parent",
-      ])
+    test("reports the shown rows whose subagents can show, whether or not they are folded", () => {
+      expect([...sidebarView(tree(), state({ collapsed: { "session:parent": true } })).parents]).toEqual(["parent"])
+      expect([...sidebarView(tree(), state()).parents].toSorted()).toEqual(["child", "parent"])
       expect(
         sidebarView(tree(), state({ show: { recent: true, subagents: false, serverLabels: false } })).parents.size,
       ).toBe(0)
+    })
+
+    // A collapsed group keeps the current session below its header but never shows subagent rows there.
+    test.each([
+      ["project", { "project:p1": true }],
+      ["server-project", { "server:a": true }],
+      ["server-project", { "server:a/project:p1": true }],
+    ] as const)("offers no fold in a collapsed group (%s, %o)", (grouping, collapsed) => {
+      expect(sidebarView(tree("child"), state({ grouping, collapsed })).parents.size).toBe(0)
     })
   })
 

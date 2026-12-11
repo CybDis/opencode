@@ -58,7 +58,10 @@ export type SidebarGroup<R extends SidebarRow> = {
 
 export type SidebarView<R extends SidebarRow> = {
   groups: SidebarGroup<R>[]
-  /** Keys of the rows that have visible subagent rows, and so can be expanded or collapsed. */
+  /**
+   * Keys of the rows whose subagent rows can show, and so can be expanded or collapsed. A collapsed group shows none,
+   * even below the current session it keeps visible.
+   */
   parents: Set<string>
 }
 
@@ -113,9 +116,17 @@ export function sidebarView<R extends SidebarRow>(rows: readonly R[], state: Sid
       .flatMap(withChildren),
   ]
 
+  const groups = buildGroups(top, withChildren, state)
+
+  const open = groups.flatMap((group) => (group.collapsed ? [] : (group.children ?? [group])))
+
   return {
-    groups: buildGroups(top, withChildren, state),
-    parents: new Set([...children.keys()].filter((key) => key !== undefined)),
+    groups,
+    parents: new Set(
+      open.flatMap((group) =>
+        group.collapsed ? [] : group.rows.filter((row) => children.has(row.key)).map((row) => row.key),
+      ),
+    ),
   }
 }
 
