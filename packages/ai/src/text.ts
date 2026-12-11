@@ -33,6 +33,7 @@ import {
   type NativeOptionsOf,
   type GenerationOptionsFields,
   type LLMRequest,
+  type ToolEntry,
   type ToolEntryInput,
   withPartial,
   TextPart,
@@ -504,10 +505,6 @@ const prepare = (input: Input) => {
             toolChoice: tools.length === 0 ? { type: "tool", name: OBJECT_TOOL } : { type: "required" },
           },
     )
-    const duplicate = built.tools.find(
-      (entry, index) => built.tools.findIndex((other) => other.name === entry.name) !== index,
-    )
-    if (duplicate) throw new Error(`Duplicate tool name: ${duplicate.name}`)
     return { request: built, output }
   })
 }
@@ -575,11 +572,17 @@ export const request = <
         message: "Pass exactly one of `prompt` or `messages`, not both or neither",
       }),
     })
+  const tools = input.tools?.map(toEntry) ?? []
+  const duplicate = duplicateTool(tools)
+  if (duplicate !== undefined)
+    throw new AIError({
+      reason: new AIError.InvalidRequest({ message: `Duplicate tool name: ${duplicate}` }),
+    })
   return {
     model: input.model,
     system: systemParts(input.system),
     messages: input.prompt === undefined ? (input.messages ?? []).map(Message.make) : [Message.user(input.prompt)],
-    tools: input.tools?.map(toEntry) ?? [],
+    tools,
     toolChoice: input.toolChoice === undefined ? undefined : toolChoice(input.toolChoice),
     ...mergeGeneration(input),
     native: input.native,
@@ -589,6 +592,21 @@ export const request = <
     affinity: input.affinity,
     includeRaw: input.includeRaw,
   }
+}
+
+// Duplicate names are rejected per sibling level; a top-level tool and a namespace may share a name.
+const duplicateTool = (entries: ReadonlyArray<ToolEntry>): string | undefined => {
+  const seen = new Set<string>()
+  for (const entry of entries) {
+    const key = `${entry.type}:${entry.name}`
+    if (seen.has(key)) return entry.name
+    seen.add(key)
+    if (entry.type === "namespace") {
+      const nested = duplicateTool(entry.tools)
+      if (nested !== undefined) return `${entry.name}.${nested}`
+    }
+  }
+  return undefined
 }
 
 // A string is always a mode, so a tool named `auto` can only be forced with `{ type: "tool", name: "auto" }`.
