@@ -9,7 +9,7 @@ Goal: the local patches rebased onto `vX.Y.Z` on a new branch `update-vX.Y.Z`, t
 - Never push (`fork` is the user's fork CybDis/opencode, `origin` is anomalyco/opencode; never point `origin` at the fork, it changes the OpenCode project ID).
 - Never move, reset or rebase `sidebar-projekte`, and never edit the main checkout `~/dev/OpenCode`.
   Work only in the new worktree.
-- Never install the app (nothing into /Applications), never launch, quit or restart OpenCode or its server,
+- Never write into /Applications yourself (the only install step is the one under "Install"), never launch, quit or restart OpenCode or its server,
   never touch `~/Library/Application Support/ai.opencode.desktop` or `~/.local/share/opencode`.
 - Do not change git config (the `origin` fetch refspec is deliberately narrow; fetch explicitly as below).
 - If unsure about a conflict, a dropped patch or a failing test: stop, leave the worktree as it is, and report.
@@ -112,6 +112,12 @@ osascript -e 'display notification "Update vX.Y.Z: <Ergebnis in einem Satz>" wit
 
 On abort, report what was done, where it stopped and why, and send the notification with "abgebrochen".
 
-## Start
+## Install
 
-The user installs and starts the newest build with `opencode-app` (local/start.sh) after quitting OpenCode. Name that command in the report, not the worktree path. Never run it yourself.
+Only after the tests passed and `local/build.sh` ended with `OK:`, stage the build:
+
+```
+/Users/stefan/dev/OpenCode/local/install.sh <worktree>/packages/desktop/dist/mac-arm64/OpenCode.app
+```
+
+A LaunchAgent replaces /Applications/OpenCode.app once the user quits OpenCode. Say so in the report ("⌘Q und neu öffnen"), without paths.
