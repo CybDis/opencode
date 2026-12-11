@@ -68,6 +68,8 @@ export type SidebarView<R extends SidebarRow> = {
    * even below the current session it keeps visible.
    */
   parents: Set<string>
+  /** How many subagent rows each parent row has, folded or not. */
+  subagents: Map<string, number>
 }
 
 /** The `collapsed` key that folds a session's subagent rows away. */
@@ -155,6 +157,7 @@ export function sidebarView<R extends SidebarRow>(
         group.collapsed ? [] : group.rows.filter((row) => children.has(row.key)).map((row) => row.key),
       ),
     ),
+    subagents: new Map([...children].map(([key, rows]) => [key ?? "", rows.length])),
   }
 }
 

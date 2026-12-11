@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createSignal, onCleanup, Show, untrack, type JSX, type Ref } from "solid-js"
+import { createEffect, createMemo, createSignal, onCleanup, onMount, Show, untrack, type JSX, type Ref } from "solid-js"
 import { createStore } from "solid-js/store"
 import { Predicate } from "effect"
 import { makeEventListener } from "@solid-primitives/event-listener"
@@ -69,36 +69,59 @@ type SessionTabActions = TabCloseActions & {
 }
 
 /** Expands or collapses a sidebar session's subagent rows. */
-export type SubagentDisclosure = { expanded: boolean; onToggle: () => void }
+export type SubagentDisclosure = { expanded: boolean; count: number; onToggle: () => void }
 
 /**
- * The chevron in a sidebar row's leading slot. It sits beside the row's link or button, never inside it, and keeps
- * presses to itself so they neither navigate, close the tab nor start a drag.
+ * A pill with the subagent count and a chevron, right after the row's title. It sits beside the row's link or button,
+ * never inside it, so it follows the title's end, and keeps presses to itself so they neither navigate, close the tab
+ * nor start a drag.
  */
 export function SubagentDisclosureButton(props: {
   disclosure: SubagentDisclosure
-  /** `start` sits in an empty leading slot; `end` sits before the row's status, beside an avatar that stays. */
-  placement: "start" | "end"
-  class?: string
-  style?: JSX.CSSProperties
+  title: () => HTMLElement | undefined
 }) {
   const language = useLanguage()
+
+  const [store, setStore] = createStore({ offset: 0 })
+
+  let button: HTMLButtonElement | undefined
 
   const label = () =>
     language.t(props.disclosure.expanded ? "sidebar.organize.hideSubagents" : "sidebar.organize.showSubagents")
 
   const stop = (event: Event) => event.stopPropagation()
 
+  // The title's end, from the start edge of the row that positions the pill; the title's size follows its text and
+  // the row's width.
+  onMount(() => {
+    const title = props.title()
+
+    // The row is the pill's positioned parent. The observer reports once the row is laid out, and again on resize.
+    const row = button?.parentElement
+
+    if (!title || !row) return
+
+    const measure = () => {
+      const box = title.getBoundingClientRect()
+      const frame = row.getBoundingClientRect()
+      setStore("offset", getComputedStyle(row).direction === "rtl" ? frame.right - box.left : box.right - frame.left)
+    }
+
+    const observer = new ResizeObserver(measure)
+    observer.observe(title)
+    observer.observe(row)
+    onCleanup(() => observer.disconnect())
+  })
+
   return (
     <button
+      ref={button}
       type="button"
       data-slot="subagent-disclosure"
-      data-placement={props.placement}
-      class={props.class}
       aria-expanded={props.disclosure.expanded}
       aria-label={label()}
       title={label()}
-      style={props.style}
+      style={{ "inset-inline-start": `${store.offset + 4}px` }}
       on:pointerdown={stop}
       on:mousedown={(event) => {
         event.stopPropagation()
@@ -114,6 +137,7 @@ export function SubagentDisclosureButton(props: {
         props.disclosure.onToggle()
       }}
     >
+      <span class="tabular-nums">{props.disclosure.count}</span>
       <Icon name="chevron-down" size="small" />
     </button>
   )
@@ -604,8 +628,11 @@ export function TabNavItem(
           data-slot="tab-title"
           data-titlebar-tab-title
           dir="auto"
-          class="min-w-0 flex-1 outline-none leading-4"
+          class="min-w-0 outline-none leading-4"
           classList={{
+            // With a subagent pill, the title ends at its text so the pill follows it, and leaves room for the pill.
+            "flex-1": !props.disclosure,
+            "flex-initial me-10": !!props.disclosure,
             "overflow-hidden text-clip whitespace-nowrap": !editing(),
             "select-text": editing(),
           }}
@@ -642,14 +669,7 @@ export function TabNavItem(
         />
       </Menu.Context.Trigger>
       <Show when={props.disclosure}>
-        {(disclosure) => (
-          <SubagentDisclosureButton
-            disclosure={disclosure()}
-            placement={props.hideAvatar ? "start" : "end"}
-            // Without a trailing label or age, keep clear of the status and close button at the row's end.
-            class={!props.hideAvatar && !props.label && !age() ? "me-[22px]" : undefined}
-          />
-        )}
+        {(disclosure) => <SubagentDisclosureButton disclosure={disclosure()} title={() => titleEl} />}
       </Show>
       <Show when={props.label}>
         {(label) => (

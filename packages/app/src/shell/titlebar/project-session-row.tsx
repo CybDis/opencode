@@ -137,7 +137,7 @@ export function ProjectSessionRow(props: {
   // The leading icon always shows, so beside one the chevron sits before the status; nested rows have a free slot.
   const leading = () => !props.depth && (props.openTab || !!props.project)
 
-  const trailingChevron = () => !!props.disclosure && leading()
+  let title: HTMLSpanElement | undefined
 
   return (
     <div
@@ -160,6 +160,17 @@ export function ProjectSessionRow(props: {
           style={props.depth ? { "padding-inline-start": `calc(2rem + ${props.depth * 14}px)` } : undefined}
           onClick={props.onOpen}
         >
+          {/* Subagent rows hang off a thin line below their parent's title, which joins across consecutive rows. */}
+          <Show when={props.depth}>
+            {(depth) => (
+              <span
+                aria-hidden="true"
+                data-slot="subagent-guide"
+                class="pointer-events-none absolute inset-y-0 w-px bg-v2-border-border-muted"
+                style={{ "inset-inline-start": `calc(2rem + ${(depth() - 1) * 14 + 6}px)` }}
+              />
+            )}
+          </Show>
           <Show when={props.project && !props.openTab ? props.project : undefined}>
             {(project) => (
               <span
@@ -181,9 +192,18 @@ export function ProjectSessionRow(props: {
               <span class="size-1 rounded-full bg-v2-icon-icon-faint" />
             </span>
           </Show>
-          <span class="min-w-0 flex-1 truncate" dir="auto">
+          {/* With a subagent pill, the title ends at its text so the pill follows it, and leaves room for the pill. */}
+          <span
+            ref={title}
+            class="min-w-0 truncate"
+            classList={{ "flex-1": !props.disclosure, "flex-initial me-10": !!props.disclosure }}
+            dir="auto"
+          >
             {sessionLabel(props.session)}
           </span>
+          <Show when={props.disclosure}>
+            <span class="min-w-0 flex-1" />
+          </Show>
           <Show when={props.label}>
             {(label) => (
               <span class="max-w-[40%] shrink-0 truncate text-[11px] leading-[var(--line-height-compact)] text-v2-text-text-faint [font-weight:400]">
@@ -192,7 +212,7 @@ export function ProjectSessionRow(props: {
             )}
           </Show>
           <SessionAge session={props.session} working={status.loading()} />
-          <span class="flex size-4 shrink-0 items-center justify-center" classList={{ "ms-5": trailingChevron() }}>
+          <span class="flex size-4 shrink-0 items-center justify-center">
             <Show
               when={status.loading()}
               fallback={
@@ -258,13 +278,7 @@ export function ProjectSessionRow(props: {
         </Menu.Context.Portal>
       </Menu.Context>
       <Show when={props.disclosure}>
-        {(disclosure) => (
-          <SubagentDisclosureButton
-            disclosure={disclosure()}
-            placement={leading() ? "end" : "start"}
-            style={leading() ? undefined : { "inset-inline-start": `calc(0.5rem + ${(props.depth ?? 0) * 14}px)` }}
-          />
-        )}
+        {(disclosure) => <SubagentDisclosureButton disclosure={disclosure()} title={() => title} />}
       </Show>
     </div>
   )

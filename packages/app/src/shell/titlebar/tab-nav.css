@@ -82,7 +82,8 @@
 
 @media (hover: hover) {
   [data-titlebar-tab]:not(:where([data-slot="mobile-tabs-drawer"] *)):is(:hover, :has(:focus-visible))
-    [data-slot="tab-close"]:has(> button) [data-slot="tab-status"] {
+    [data-slot="tab-close"]:has(> button)
+    [data-slot="tab-status"] {
     opacity: 0;
   }
 }
@@ -514,7 +515,9 @@
   filter: none;
 }
 
-[data-shortcut-hints] [data-titlebar-tab] [data-slot="project-avatar-initial"]:has(~ [data-slot="project-avatar-label"]),
+[data-shortcut-hints]
+  [data-titlebar-tab]
+  [data-slot="project-avatar-initial"]:has(~ [data-slot="project-avatar-label"]),
 [data-shortcut-hints] [data-titlebar-tab] [data-slot="tab-icon-face"]:has(~ [data-slot="tab-shortcut-face"]) {
   opacity: 0;
   transform: translateY(-6px);
@@ -575,60 +578,42 @@
   outline-offset: -2px;
 }
 
-/* The chevron that folds a sidebar session's subagent rows sits over the row's leading slot. */
+/* The pill that folds a sidebar session's subagent rows: their count and a chevron, right after the row's title.
+   Its inline start is set from the title's measured end. */
 [data-slot="subagent-disclosure"] {
   position: absolute;
   z-index: 1;
   top: 0;
   bottom: 0;
-  inset-inline-start: 6px;
   display: flex;
-  width: 16px;
   height: 16px;
   margin-block: auto;
+  padding-inline: 5px 1px;
+  gap: 1px;
   align-items: center;
-  justify-content: center;
-  border-radius: 4px;
-  color: var(--v2-icon-icon-muted);
+  border-radius: 8px;
+  background: var(--v2-overlay-simple-overlay-hover);
+  color: var(--v2-text-text-muted);
+  font-size: 10px;
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-compact);
 }
 
 [data-slot="subagent-disclosure"]:hover {
-  color: var(--v2-icon-icon-base);
+  color: var(--v2-text-text-base);
 }
 
-[data-slot="subagent-disclosure"][aria-expanded="false"] > * {
+[data-slot="subagent-disclosure"]:focus-visible {
+  outline: 2px solid var(--v2-border-border-focus);
+  outline-offset: 0;
+}
+
+[data-slot="subagent-disclosure"][aria-expanded="false"] > [data-slot="icon-svg"] {
   transform: rotate(-90deg);
 }
 
-[data-slot="subagent-disclosure"][aria-expanded="false"]:dir(rtl) > * {
+[data-slot="subagent-disclosure"][aria-expanded="false"]:dir(rtl) > [data-slot="icon-svg"] {
   transform: rotate(90deg);
-}
-
-/* Beside an avatar, which always shows, the chevron sits at the row's end, before its status. */
-[data-titlebar-tab] [data-slot="subagent-disclosure"][data-placement="end"] {
-  position: relative;
-  inset-inline-start: auto;
-  flex-shrink: 0;
-}
-
-[data-sidebar-session-row] [data-slot="subagent-disclosure"][data-placement="end"] {
-  inset-inline-start: auto;
-  inset-inline-end: 26px;
-}
-
-[data-slot="subagent-disclosure"][data-placement="end"] {
-  opacity: 0;
-}
-
-:is([data-titlebar-tab], [data-sidebar-session-row]):is(:hover, :focus-within, [data-disclosure="collapsed"])
-  [data-slot="subagent-disclosure"][data-placement="end"] {
-  opacity: 1;
-}
-
-/* Shortcut numbers take the empty leading slot while the mod key is held. */
-[data-shortcut-hints] [data-titlebar-tab][data-disclosure] [data-slot="subagent-disclosure"][data-placement="start"] {
-  opacity: 0;
-  pointer-events: none;
 }
 
 /* A collapsed group header's chevron points along the reading direction, as a collapsed session row's does. */
@@ -641,6 +626,7 @@
 }
 
 /* Archived sessions the Customize sidebar's Archived filter shows read as set aside, as in the inbox. */
-[data-sidebar-customized] :is([data-titlebar-tab], [data-sidebar-session-row])[data-archived]:not(:hover, :focus-within) {
+[data-sidebar-customized]
+  :is([data-titlebar-tab], [data-sidebar-session-row])[data-archived]:not(:hover, :focus-within) {
   opacity: 0.5;
 }

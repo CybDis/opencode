@@ -453,6 +453,7 @@ function CustomizedSidebarView(props: {
 
     return {
       expanded: !view.collapsed[collapseKey],
+      count: result().subagents.get(key) ?? 0,
       onToggle: () => setView("collapsed", collapseKey, !view.collapsed[collapseKey]),
     }
   }

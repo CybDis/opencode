@@ -224,7 +224,10 @@ describe("sidebarView", () => {
     })
 
     test("reports the shown rows whose subagents can show, whether or not they are folded", () => {
-      expect([...sidebarView(tree(), state({ collapsed: { "session:parent": true } })).parents]).toEqual(["parent"])
+      const folded = sidebarView(tree(), state({ collapsed: { "session:parent": true } }))
+      expect([...folded.parents]).toEqual(["parent"])
+      // The count includes the subagents a fold hides.
+      expect(folded.subagents.get("parent")).toBe(2)
       expect([...sidebarView(tree(), state()).parents].toSorted()).toEqual(["child", "parent"])
       expect(
         sidebarView(tree(), state({ show: { recent: true, subagents: false, serverLabels: false } })).parents.size,
