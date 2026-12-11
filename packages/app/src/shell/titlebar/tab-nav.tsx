@@ -74,7 +74,13 @@ export type SubagentDisclosure = { expanded: boolean; onToggle: () => void }
  * The chevron in a sidebar row's leading slot. It sits beside the row's link or button, never inside it, and keeps
  * presses to itself so they neither navigate, close the tab nor start a drag.
  */
-export function SubagentDisclosureButton(props: { disclosure: SubagentDisclosure; style?: JSX.CSSProperties }) {
+export function SubagentDisclosureButton(props: {
+  disclosure: SubagentDisclosure
+  /** `start` sits in an empty leading slot; `end` sits before the row's status, beside an avatar that stays. */
+  placement: "start" | "end"
+  class?: string
+  style?: JSX.CSSProperties
+}) {
   const language = useLanguage()
 
   const label = () =>
@@ -86,6 +92,8 @@ export function SubagentDisclosureButton(props: { disclosure: SubagentDisclosure
     <button
       type="button"
       data-slot="subagent-disclosure"
+      data-placement={props.placement}
+      class={props.class}
       aria-expanded={props.disclosure.expanded}
       aria-label={label()}
       title={label()}
@@ -628,7 +636,16 @@ export function TabNavItem(
           }}
         />
       </Menu.Context.Trigger>
-      <Show when={props.disclosure}>{(disclosure) => <SubagentDisclosureButton disclosure={disclosure()} />}</Show>
+      <Show when={props.disclosure}>
+        {(disclosure) => (
+          <SubagentDisclosureButton
+            disclosure={disclosure()}
+            placement={props.hideAvatar ? "start" : "end"}
+            // Without a trailing label, keep clear of the status and close button at the row's end.
+            class={!props.hideAvatar && !props.label ? "me-[22px]" : undefined}
+          />
+        )}
+      </Show>
       <Show when={props.label}>
         {(label) => (
           <span

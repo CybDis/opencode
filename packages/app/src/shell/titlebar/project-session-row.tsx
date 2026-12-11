@@ -133,8 +133,10 @@ export function ProjectSessionRow(props: {
     )
   }
 
-  // The chevron takes the leading icon's place only while it shows; nested rows have a free slot before the title.
+  // The leading icon always shows, so beside one the chevron sits before the status; nested rows have a free slot.
   const leading = () => !props.depth && (props.openTab || !!props.project)
+
+  const trailingChevron = () => !!props.disclosure && leading()
 
   return (
     <div
@@ -187,7 +189,7 @@ export function ProjectSessionRow(props: {
               </span>
             )}
           </Show>
-          <span class="flex size-4 shrink-0 items-center justify-center">
+          <span class="flex size-4 shrink-0 items-center justify-center" classList={{ "ms-5": trailingChevron() }}>
             <Show
               when={status.loading()}
               fallback={
@@ -256,7 +258,8 @@ export function ProjectSessionRow(props: {
         {(disclosure) => (
           <SubagentDisclosureButton
             disclosure={disclosure()}
-            style={{ "inset-inline-start": `calc(0.5rem + ${(props.depth ?? 0) * 14}px)` }}
+            placement={leading() ? "end" : "start"}
+            style={leading() ? undefined : { "inset-inline-start": `calc(0.5rem + ${(props.depth ?? 0) * 14}px)` }}
           />
         )}
       </Show>

@@ -636,31 +636,28 @@ export function SidebarCustomized(props: {
           aria-expanded={!group().collapsed}
           onClick={() => setView("collapsed", group().key, !view.collapsed[group().key])}
         >
-          {/* The chevron takes the icon's place on hover, focus and while collapsed, as on session rows. */}
-          <span class="relative flex size-4 shrink-0 items-center justify-center">
-            <span
-              data-slot="group-icon"
-              class="flex size-4 items-center justify-center group-hover/sidebar-group:invisible group-has-[:focus-visible]/sidebar-group:invisible group-data-[collapsed]/sidebar-group:invisible"
+          <span class="flex size-4 shrink-0 items-center justify-center">
+            <Show
+              when={project()}
+              fallback={
+                <Icon name={group().kind === "server" ? "server" : "outline-dots"} class="text-v2-icon-icon-muted" />
+              }
             >
-              <Show
-                when={project()}
-                fallback={
-                  <Icon name={group().kind === "server" ? "server" : "outline-dots"} class="text-v2-icon-icon-muted" />
-                }
-              >
-                {(value) => <ProjectIcon project={value()} />}
-              </Show>
+              {(value) => <ProjectIcon project={value()} />}
+            </Show>
+          </span>
+          {/* The icon always shows; the chevron follows the label on hover, focus and while collapsed. */}
+          <span class="flex min-w-0 flex-1 items-center gap-1">
+            <span class="min-w-0 truncate" dir="auto">
+              {label()}
             </span>
             <span
               data-slot="group-disclosure"
               aria-hidden="true"
-              class="absolute inset-0 flex items-center justify-center text-v2-icon-icon-muted opacity-0 group-hover/sidebar-group:opacity-100 group-has-[:focus-visible]/sidebar-group:opacity-100 group-data-[collapsed]/sidebar-group:opacity-100"
+              class="flex size-4 shrink-0 items-center justify-center text-v2-icon-icon-muted opacity-0 group-hover/sidebar-group:opacity-100 group-has-[:focus-visible]/sidebar-group:opacity-100 group-data-[collapsed]/sidebar-group:opacity-100"
             >
               <Icon name="chevron-down" size="small" />
             </span>
-          </span>
-          <span class="min-w-0 flex-1 truncate" dir="auto">
-            {label()}
           </span>
         </button>
         <Show when={project()}>
