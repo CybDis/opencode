@@ -102,7 +102,7 @@ Finish with a short report in German (a few lines):
 - übernommene / weggelassene Patches (mit Grund und Upstream-Commit), aufgelöste Konflikte
 - Testergebnisse (bestanden / bekannte vorbestehende Fehler / neue Fehler)
 - offene Risiken, und dass `sidebar-projekte` unverändert ist und erst nach OK verschoben wird
-  (`git branch -f sidebar-projekte update-vX.Y.Z` macht der Nutzer bzw. nur auf Anweisung)
+  (`git -C ~/dev/OpenCode reset --keep update-vX.Y.Z` macht der Nutzer bzw. nur auf Anweisung)
 
 Then notify:
 
