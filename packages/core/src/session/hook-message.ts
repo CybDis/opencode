@@ -8,37 +8,23 @@ export type RequestMessage = Message & { readonly metadata?: Record<string, unkn
 
 type Metadata = { readonly native?: unknown; readonly providerMetadata?: unknown }
 
-/**
- * Hooks see provider metadata as `providerMetadata`, its name before `@opencode/ai` called it `native`, and as `native`
- * with the same value, so a part spread into an `@opencode/ai` constructor, which drops `providerMetadata`, keeps it.
- */
-export const toHook = (message: RequestMessage) => move(message, toBoth) as SessionRequestMessage
+/** Hooks see provider metadata as `providerMetadata`, its name before `@opencode/ai` called it `native`. */
+export const toHook = (message: RequestMessage | SessionRequestMessage) =>
+  move(message, toProviderMetadata) as SessionRequestMessage
 
-/** Back to `native` alone: a `providerMetadata` the hook changed or removed wins, otherwise `native` does. */
-export const fromHook = (message: SessionRequestMessage) => {
-  // Only `@opencode/ai` constructors make class instances, and they drop `providerMetadata` themselves.
-  const rebuilt = Object.getPrototypeOf(message) !== Object.prototype
-  return move(message, (value) => toNative(value, rebuilt)) as RequestMessage
-}
+/** Back to `native`: the hook's `native` if it set that key, otherwise `providerMetadata`. */
+export const fromHook = (message: SessionRequestMessage) => move(message, toNative) as RequestMessage
 
-// Metadata values hooks were given, to tell which of the two keys a hook changed.
-const given = new WeakSet<object>()
-const isObject = (value: unknown) => typeof value === "object" && value !== null
-const isGiven = (value: unknown) => isObject(value) && given.has(value)
-
-const toBoth = (value: Metadata) => {
+const toProviderMetadata = (value: object) => {
   if (!Object.hasOwn(value, "native")) return value
-  if (isObject(value.native)) given.add(value.native)
-  return { ...value, providerMetadata: value.native }
+  const { native, ...rest } = value as Metadata
+  return { ...rest, providerMetadata: native }
 }
 
-const toNative = (value: Metadata, rebuilt: boolean) => {
-  const { providerMetadata, ...rest } = value
-  // A hook that drops `providerMetadata` from an object it was given removes the metadata.
-  if (!Object.hasOwn(value, "providerMetadata"))
-    return rebuilt || !isGiven(value.native) ? value : { ...rest, native: undefined }
-  const changed = !isGiven(providerMetadata) && (providerMetadata !== undefined || isGiven(value.native))
-  return !Object.hasOwn(value, "native") || changed ? { ...rest, native: providerMetadata } : rest
+const toNative = (value: object) => {
+  if (!Object.hasOwn(value, "providerMetadata")) return value
+  const { native, providerMetadata, ...rest } = value as Metadata
+  return { ...rest, native: Object.hasOwn(value, "native") ? native : providerMetadata }
 }
 
 const move = (message: { readonly content: ReadonlyArray<object> }, rename: (value: object) => object) => {

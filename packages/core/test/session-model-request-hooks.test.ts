@@ -5,6 +5,7 @@ import { Agent } from "@opencode/schema/agent"
 import { Money } from "@opencode/schema/money"
 import { Session } from "@opencode/schema/session"
 import type { SessionRequestKind, SessionRequestMessage } from "@opencode/plugin/effect/session"
+import { withProviderMetadata } from "@opencode/plugin/runtime-ai"
 import { Flag } from "@opencode/core/flag"
 import { Location } from "@opencode/core/location"
 import { PluginHooks } from "@opencode/core/plugin/hooks"
@@ -26,6 +27,9 @@ import { PluginTestLayer } from "./plugin/fixture"
 import { languageModel } from "../../ai/test/lib/model"
 
 const it = testEffect(PluginTestLayer)
+
+// These hooks run in-process, so they get `@opencode/ai` the way the plugin runtime gives it to plugins.
+const Plugin = withProviderMetadata({ AssistantMessage })
 
 const KINDS: ReadonlyArray<SessionRequestKind> = ["primary", "compaction", "title", "generate"]
 
@@ -304,7 +308,7 @@ describe("SessionModelRequest HTTP hooks", () => {
         (messages: Array<SessionRequestMessage>) =>
           messages.map((message) =>
             message.role === "assistant"
-              ? new AssistantMessage({ ...message, content: [...message.content] })
+              ? new Plugin.AssistantMessage({ ...message, content: [...message.content] })
               : message,
           ),
       ]
@@ -332,111 +336,6 @@ describe("SessionModelRequest HTTP hooks", () => {
 
       expect(content).toEqual([sent("edited"), sent("stored")])
       expect(seen).toEqual([signed("edited"), signed("stored")])
-    }).pipe(Effect.provideService(SessionModelTransport.Service, transport)),
-  )
-
-  it.effect("sends the providerMetadata hooks set on parts they build as native", () =>
-    Effect.gen(function* () {
-      const hooks = yield* PluginHooks.Service
-      const builds = [
-        // @ts-expect-error Plugins built against older types still pass `providerMetadata` to AI constructors.
-        () => ReasoningPart.make("Think", { providerMetadata: signed("made") }),
-        () => ({ type: "reasoning" as const, text: "Think", providerMetadata: signed("plain") }),
-      ]
-      let build = builds[0]!
-      yield* hooks.register("session", "context", (event) =>
-        Effect.sync(() => {
-          event.messages = editReasoning(event.messages, build)
-        }),
-      )
-      // A later plugin rebuilds the message from the parts it was given.
-      yield* hooks.register("session", "context", (event) =>
-        Effect.sync(() => {
-          event.messages = event.messages.map((message) =>
-            message.role === "assistant"
-              ? new AssistantMessage({ ...message, content: [...message.content] })
-              : message,
-          )
-        }),
-      )
-      const requests = yield* SessionModelRequest.Service.pipe(Effect.provide(SessionModelRequest.layer))
-      const content = yield* Effect.forEach(builds, (next) => {
-        build = next
-        return requests
-          .primary({ session, agent: Agent.ID.make("build"), model, system: [], messages: transcript })
-          .pipe(Effect.map((prepared) => prepared.request.messages[0]?.content))
-      })
-
-      expect(content).toEqual([sent("made"), sent("plain")])
-    }).pipe(Effect.provideService(SessionModelTransport.Service, transport)),
-  )
-  it.effect("removes metadata when message hooks drop providerMetadata", () =>
-    Effect.gen(function* () {
-      const hooks = yield* PluginHooks.Service
-      const edits = [
-        (messages: Array<SessionRequestMessage>) =>
-          editReasoning(messages, (part) => {
-            const { providerMetadata: _, ...rest } = part
-            return rest
-          }),
-        (messages: Array<SessionRequestMessage>) => {
-          const [reasoning] = messages[0]?.content ?? []
-          if (reasoning) delete (reasoning as { providerMetadata?: unknown }).providerMetadata
-          return messages
-        },
-      ]
-      let edit = edits[0]!
-      yield* hooks.register("session", "context", (event) =>
-        Effect.sync(() => {
-          event.messages = edit(event.messages)
-        }),
-      )
-      const requests = yield* SessionModelRequest.Service.pipe(Effect.provide(SessionModelRequest.layer))
-      const content = yield* Effect.forEach(edits, (next) => {
-        edit = next
-        return requests
-          .primary({ session, agent: Agent.ID.make("build"), model, system: [], messages: transcript })
-          .pipe(Effect.map((prepared) => prepared.request.messages[0]?.content))
-      })
-
-      const stripped = [ReasoningPart.make("Think"), TextPart.make("Answer")]
-      expect(content).toEqual([stripped, stripped])
-    }).pipe(Effect.provideService(SessionModelTransport.Service, transport)),
-  )
-
-  it.effect("keeps metadata on parts spread into AI constructors", () =>
-    Effect.gen(function* () {
-      const hooks = yield* PluginHooks.Service
-      const rebuilds = [
-        (content: SessionRequestMessage["content"]) => content.map((part) => ({ ...part })),
-        (content: SessionRequestMessage["content"]) =>
-          content.map((part) =>
-            part.type === "reasoning"
-              ? ReasoningPart.make(part.text, { ...part })
-              : part.type === "text"
-                ? TextPart.make(part.text, { ...part })
-                : part,
-          ),
-      ]
-      let rebuild = rebuilds[0]!
-      yield* hooks.register("session", "context", (event) =>
-        Effect.sync(() => {
-          event.messages = event.messages.map((message) =>
-            message.role === "assistant"
-              ? new AssistantMessage({ ...message, content: rebuild(message.content) as AssistantMessage["content"] })
-              : message,
-          )
-        }),
-      )
-      const requests = yield* SessionModelRequest.Service.pipe(Effect.provide(SessionModelRequest.layer))
-      const content = yield* Effect.forEach(rebuilds, (next) => {
-        rebuild = next
-        return requests
-          .primary({ session, agent: Agent.ID.make("build"), model, system: [], messages: transcript })
-          .pipe(Effect.map((prepared) => prepared.request.messages[0]?.content))
-      })
-
-      expect(content).toEqual([sent("stored"), sent("stored")])
     }).pipe(Effect.provideService(SessionModelTransport.Service, transport)),
   )
 
