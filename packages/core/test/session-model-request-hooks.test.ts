@@ -370,6 +370,42 @@ describe("SessionModelRequest HTTP hooks", () => {
       expect(content).toEqual([sent("made"), sent("plain")])
     }).pipe(Effect.provideService(SessionModelTransport.Service, transport)),
   )
+  it.effect("keeps metadata on parts spread into AI constructors", () =>
+    Effect.gen(function* () {
+      const hooks = yield* PluginHooks.Service
+      const rebuilds = [
+        (content: SessionRequestMessage["content"]) => content.map((part) => ({ ...part })),
+        (content: SessionRequestMessage["content"]) =>
+          content.map((part) =>
+            part.type === "reasoning"
+              ? ReasoningPart.make(part.text, { ...part })
+              : part.type === "text"
+                ? TextPart.make(part.text, { ...part })
+                : part,
+          ),
+      ]
+      let rebuild = rebuilds[0]!
+      yield* hooks.register("session", "context", (event) =>
+        Effect.sync(() => {
+          event.messages = event.messages.map((message) =>
+            message.role === "assistant"
+              ? new AssistantMessage({ ...message, content: rebuild(message.content) as AssistantMessage["content"] })
+              : message,
+          )
+        }),
+      )
+      const requests = yield* SessionModelRequest.Service.pipe(Effect.provide(SessionModelRequest.layer))
+      const content = yield* Effect.forEach(rebuilds, (next) => {
+        rebuild = next
+        return requests
+          .primary({ session, agent: Agent.ID.make("build"), model, system: [], messages: transcript })
+          .pipe(Effect.map((prepared) => prepared.request.messages[0]?.content))
+      })
+
+      expect(content).toEqual([sent("stored"), sent("stored")])
+    }).pipe(Effect.provideService(SessionModelTransport.Service, transport)),
+  )
+
   it.effect("offers WebSocket alongside HTTP hooks and routes the WebSocket hooks", () =>
     Effect.gen(function* () {
       const hooks = yield* PluginHooks.Service

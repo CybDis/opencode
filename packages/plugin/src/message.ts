@@ -5,7 +5,7 @@ type WithProviderMetadata<T> = T extends unknown
   ? "native" extends keyof T
     ? Omit<T, "native" | "providerMetadata"> & {
         readonly providerMetadata?: T["native"]
-        /** The new name for `providerMetadata`; set it to replace `providerMetadata`. */
+        /** The new name for `providerMetadata`, holding the same value. A changed `providerMetadata` wins over it. */
         readonly native?: T["native"]
       }
     : T
