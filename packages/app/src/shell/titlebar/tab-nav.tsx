@@ -512,6 +512,7 @@ export function TabNavItem(
       data-editing={editing()}
       data-avatar={props.hideAvatar ? "hidden" : undefined}
       data-disclosure={props.disclosure ? (props.disclosure.expanded ? "expanded" : "collapsed") : undefined}
+      data-archived={props.session?.time.archived !== undefined ? "" : undefined}
       class="group relative flex h-7 w-full min-w-0 select-none flex-row items-center gap-1.5 overflow-hidden whitespace-nowrap rounded-[6px] px-1.5 [container-type:inline-size]"
       classList={{ invisible: props.hidden }}
       data-active={props.active}

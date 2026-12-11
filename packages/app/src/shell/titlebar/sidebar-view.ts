@@ -8,8 +8,11 @@ export type SidebarShow = { recent: boolean; subagents: boolean; serverLabels: b
 
 export type SidebarShowKey = keyof SidebarShow
 
+/** A status filter value: a row status, or "archived" for archived sessions, which no other value shows. */
+export type SidebarStatusFilter = SidebarStatus | "archived"
+
 /** A `project` value of "none" matches rows without a project. */
-export type SidebarFilters = { status: SidebarStatus[]; server: string[]; project: string[] }
+export type SidebarFilters = { status: SidebarStatusFilter[]; server: string[]; project: string[] }
 
 export type SidebarFilterKind = keyof SidebarFilters
 
@@ -30,7 +33,7 @@ export type SidebarRow = {
   active: boolean
   /** The row key of the parent session, for subagent rows. */
   parentKey: string | undefined
-  /** An archived session whose tab is still open. */
+  /** An archived session: shown only while the status filter selects "archived". */
   archived: boolean
   status: SidebarStatus
   updated: number
@@ -70,7 +73,14 @@ export function sessionCollapseKey(rowKey: string) {
   return `session:${rowKey}`
 }
 
-export const SIDEBAR_STATUSES: readonly SidebarStatus[] = ["running", "input", "unread", "failed", "idle"]
+export const SIDEBAR_STATUSES: readonly SidebarStatusFilter[] = [
+  "running",
+  "input",
+  "unread",
+  "failed",
+  "idle",
+  "archived",
+]
 
 export const SIDEBAR_GROUPINGS: readonly SidebarGrouping[] = ["none", "project", "server-project", "server"]
 
@@ -147,14 +157,16 @@ function keptRows<R extends SidebarRow>(rows: readonly R[], state: SidebarViewSt
 }
 
 function isVisible(row: SidebarRow, state: SidebarViewState) {
-  if (row.archived) return false
+  const filters = state.filters
+
+  // Archived sessions are a status of their own: the filter that selects them shows them over the Recent toggle.
+  if (row.archived && !filters.status.includes("archived")) return false
 
   if (row.parentKey !== undefined && !state.show.subagents) return false
 
-  if (!row.open && row.parentKey === undefined && !state.show.recent) return false
-  const filters = state.filters
+  if (!row.archived && !row.open && row.parentKey === undefined && !state.show.recent) return false
 
-  if (filters.status.length > 0 && !filters.status.includes(row.status)) return false
+  if (!row.archived && filters.status.length > 0 && !filters.status.includes(row.status)) return false
 
   if (filters.server.length > 0 && !filters.server.includes(row.server)) return false
 

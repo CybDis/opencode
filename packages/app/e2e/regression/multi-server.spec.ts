@@ -710,6 +710,68 @@ test("the customized sidebar shows each session's age, as the inbox does, and no
   ).toHaveCount(0)
 })
 
+test("the customized sidebar's Archived filter shows archived sessions to open and unarchive", async ({ page }) => {
+  const now = Date.now()
+
+  const live = session({ id: "ses_filter_live", directory: directoryA, title: "Live session" })
+
+  const archived = {
+    ...session({ id: "ses_filter_archived", directory: directoryA, title: "Archived session" }),
+    time: { created: now - 3600_000, updated: now - 3600_000, archived: now - 1800_000 },
+  }
+
+  const updates: unknown[] = []
+
+  page.on("request", (request) => {
+    if (request.method() === "PATCH" && request.url().includes(`/api/session/${archived.id}`))
+      updates.push(request.postDataJSON())
+  })
+
+  await mockServers(page, {
+    [SERVER]: {
+      directory: directoryA,
+      project: project({ id: "proj_filter", directory: directoryA }),
+      provider: { all: [], connected: [], default: {} },
+      sessions: [live, archived],
+      pageMessages: () => ({ items: [] }),
+    },
+  })
+  await seed(page, {
+    tabs: [live.id],
+    settings: { appearance: { tabLayout: "vertical" }, general: { sidebarOrganize: "customize" } },
+  })
+  await page.goto(sessionHref(live.id))
+  await expectSessionTitle(page, live.title)
+
+  const sidebar = page.locator('[data-slot="vertical-tabs"]')
+
+  const row = sidebar.locator("[data-sidebar-session-row]", { hasText: archived.title })
+
+  await expect(row).toHaveCount(0)
+
+  await page.getByRole("button", { name: "View options", exact: true }).click()
+  await page.getByRole("menuitem", { name: /^Status/ }).click()
+  await page.getByRole("menuitemcheckbox", { name: "Archived", exact: true }).click()
+  await page.keyboard.press("Escape")
+  await page.keyboard.press("Escape")
+
+  // Archived alone: the archived session shows, set apart, and the live tab (the current session) stays.
+  await expect(row).toHaveAttribute("data-archived", "")
+  await expect(sidebar.locator("[data-titlebar-tab-title]")).toHaveText([live.title])
+
+  // Opening it leaves it archived.
+  await row.getByRole("button").click()
+  await expectSessionTitle(page, archived.title)
+  expect(updates).toEqual([])
+
+  await row.getByRole("button").click({ button: "right" })
+  await expect(page.getByRole("menuitem", { name: "Archive", exact: true })).toHaveCount(0)
+  await page.getByRole("menuitem", { name: "Unarchive", exact: true }).click()
+  await expect.poll(() => updates).toEqual([{ archived: false }])
+  // Unarchived, it no longer matches the filter.
+  await expect(row).toHaveCount(0)
+})
+
 test("deleting a session's tab in the customized sidebar removes it from the list too", async ({ page }) => {
   const first = session({ id: "ses_delete_first", directory: directoryA, title: "Delete me" })
 

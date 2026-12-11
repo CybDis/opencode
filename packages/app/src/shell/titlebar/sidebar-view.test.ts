@@ -73,6 +73,35 @@ describe("sidebarView", () => {
     ])
   })
 
+  describe("the Archived status filter", () => {
+    const rows = [
+      row({ key: "running", open: false, status: "running", updated: 3 }),
+      row({ key: "idle", open: false, updated: 2 }),
+      row({ key: "archived", open: false, archived: true, updated: 1 }),
+      row({ key: "archived-tab", archived: true, order: 0 }),
+    ]
+
+    test.each([
+      ["no filter shows everything but archived sessions", [], ["running", "idle"]],
+      ["Archived alone shows only archived sessions", ["archived"], ["archived-tab", "archived"]],
+      ["Archived adds to other statuses", ["archived", "running"], ["archived-tab", "running", "archived"]],
+      ["another status alone leaves archived sessions out", ["idle"], ["idle"]],
+    ] as const)("%s", (_, status, expected) => {
+      expect(keys(rows, state({ filters: { status: [...status], server: [], project: [] } }))).toEqual([...expected])
+    })
+
+    test("shows archived sessions over the Recent toggle, and keeps the server filter", () => {
+      const filters = { status: ["archived" as const], server: ["a"], project: [] }
+
+      expect(
+        keys(
+          [...rows, row({ key: "archived-b", server: "b", open: false, archived: true })],
+          state({ filters, show: { recent: false, subagents: true, serverLabels: false } }),
+        ),
+      ).toEqual(["archived-tab", "archived"])
+    })
+  })
+
   describe("collapsed sessions", () => {
     const tree = (active?: string) => [
       row({ key: "parent", order: 0 }),

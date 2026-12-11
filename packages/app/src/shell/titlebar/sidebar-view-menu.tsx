@@ -172,7 +172,11 @@ function filterOptions(
   props: { servers: { key: string; label: string }[]; projects: { id: string; label: string }[] },
   t: ReturnType<typeof useLanguage>["t"],
 ): Option[] {
-  if (kind === "status") return SIDEBAR_STATUSES.map((value) => ({ value, label: t(`sidebar.view.status.${value}`) }))
+  if (kind === "status")
+    return SIDEBAR_STATUSES.map((value) => ({
+      value,
+      label: t(value === "archived" ? "sidebar.inbox.section.archived" : `sidebar.view.status.${value}`),
+    }))
 
   if (kind === "server") return props.servers.map((server) => ({ value: server.key, label: server.label }))
 

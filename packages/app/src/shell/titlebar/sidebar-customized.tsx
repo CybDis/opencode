@@ -25,6 +25,8 @@ import { isSidebarSessionActivity, mergeSidebarSessions } from "./sidebar-sessio
 import type { SubagentDisclosure } from "./tab-nav"
 import type { TabStripLeading, TabStripSection } from "./tab-strip"
 import { SessionAgeProvider } from "./session-age"
+import { archivedSessionsQuery } from "./inbox-model"
+import { mergeRootSessionIndex } from "@/runtime/server/session-index"
 import { SidebarViewMenu } from "./sidebar-view-menu"
 import {
   SIDEBAR_GROUPINGS,
@@ -173,6 +175,13 @@ function CustomizedSidebarView(props: {
     queries: connected().map((conn) => homeSessionsQuery(conn, ctxOf(ServerConnection.key(conn)))),
   }))
 
+  const showArchived = () => local.filters.status.includes("archived")
+
+  // Archived sessions load only while the status filter selects them, from the inbox's query.
+  const archivedQueries = useQueries(() => ({
+    queries: connected().map((conn) => archivedSessionsQuery(conn, ctxOf(ServerConnection.key(conn)), showArchived())),
+  }))
+
   // Server groupings only separate anything once a second server is added; the saved choice returns with it.
   const grouping = () =>
     servers.visible.length > 1 || (view.grouping !== "server" && view.grouping !== "server-project")
@@ -273,10 +282,14 @@ function CustomizedSidebarView(props: {
       // A closed project's recent sessions stay out of the list until it is used again.
       const closed = new Set(ctx.projects.closed())
 
+      const archived = showArchived() ? (archivedQueries[index]?.data?.() ?? []) : []
+
       // `apply` drops sessions being deleted or already deleted and projects live archive events onto cached indexes.
-      const indexed = ctx.data.session
-        .apply(mergeSidebarSessions(recent, ctx.data.session.known()))
-        .filter((session) => session.time.archived === undefined)
+      const indexed = showArchived()
+        ? ctx.data.session.apply(mergeRootSessionIndex([...recent, ...archived], ctx.data.session.known()))
+        : ctx.data.session
+            .apply(mergeSidebarSessions(recent, ctx.data.session.known()))
+            .filter((session) => session.time.archived === undefined)
 
       const children = view.show.subagents
         ? ctx.data.session.list().filter((session) => !!session.parentID && session.time.archived === undefined)
@@ -299,7 +312,7 @@ function CustomizedSidebarView(props: {
             open: false,
             active: isActive(server, session.id),
             parentKey: session.parentID ? sessionRowKey(server, session.parentID) : undefined,
-            archived: false,
+            archived: session.time.archived !== undefined,
             status: status(ctx, session),
             updated: session.time.updated,
             created: session.time.created,
@@ -726,17 +739,19 @@ function CustomizedSidebarView(props: {
   const isUnread = (row: Row) =>
     !!row.session && !!ctxOf(row.server)?.notification.session.unread(row.session.id, row.session)
 
+  // Archived sessions are out of the way, so marking everything read leaves them as they are.
   const markAllRead = () =>
     visibleRows().forEach((row) => {
-      if (row.session && isUnread(row)) ctxOf(row.server)?.notification.session.markViewed(row.session.id)
+      if (row.session && !row.archived && isUnread(row))
+        ctxOf(row.server)?.notification.session.markViewed(row.session.id)
     })
 
-  const anyUnread = () => visibleRows().some(isUnread)
+  const anyUnread = () => visibleRows().some((row) => !row.archived && isUnread(row))
 
   const filterCount = () => local.filters.status.length + local.filters.server.length + local.filters.project.length
 
   return (
-    <div class="flex min-h-0 flex-1 flex-col [app-region:no-drag]">
+    <div data-sidebar-customized class="flex min-h-0 flex-1 flex-col [app-region:no-drag]">
       <div class="flex h-7 shrink-0 items-center gap-1.5 ps-2 pe-1">
         <span class="min-w-0 flex-1 truncate text-[13px] leading-[var(--line-height-compact)] font-medium text-v2-text-text-muted">
           {language.t("sidebar.view.sessions")}

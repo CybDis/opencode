@@ -1,5 +1,5 @@
 import { isSessionNotFoundError, type SessionInfo } from "@opencode/client/promise"
-import { useQueries, useQueryClient } from "@tanstack/solid-query"
+import { queryOptions, skipToken, useQueries, useQueryClient } from "@tanstack/solid-query"
 import { createStore } from "solid-js/store"
 import { createComputed, createEffect, createMemo, createSignal, onCleanup, startTransition, untrack } from "solid-js"
 import { useGlobal, type ServerCtx } from "@/runtime/server/runtime"
@@ -194,19 +194,7 @@ export function createSessionInbox(options: { archived?: boolean } = {}) {
   }))
 
   const archivedQueries = useQueries(() => ({
-    queries: connections().map((item) => ({
-      queryKey: ["inbox-archived-sessions", item.conn] as const,
-      enabled: !!options.archived && item.ctx.sdk.connection.status() === "connected",
-      queryFn: ({ signal }: { signal: AbortSignal }) =>
-        item.ctx.sdk.api.session
-          .list({ limit: ARCHIVED_LIMIT, order: "desc", parentID: null, archived: true }, { signal })
-          .then((response) => response.data),
-      retry: false,
-      staleTime: 30_000,
-      refetchOnMount: true,
-      refetchOnReconnect: true,
-      select: selectSessions,
-    })),
+    queries: connections().map((item) => archivedSessionsQuery(item.conn, item.ctx, !!options.archived)),
   }))
 
   const entries = createMemo(() =>
@@ -567,6 +555,25 @@ export function inboxArchived(entry: InboxEntry) {
 /** Waiting on a person: a permission to decide or a question to answer. */
 export function inboxWaiting(entry: Pick<InboxEntry, "status">) {
   return entry.status === "approval" || entry.status === "input"
+}
+
+/** The newest archived root sessions of a server, shared by the inbox and the sidebar's Archived filter. */
+export function archivedSessionsQuery(conn: ServerConnection.Any, ctx: ServerCtx | undefined, enabled: boolean) {
+  return queryOptions({
+    queryKey: ["inbox-archived-sessions", conn] as const,
+    enabled: enabled && ctx?.sdk.connection.status() === "connected",
+    queryFn: ctx
+      ? ({ signal }: { signal: AbortSignal }) =>
+          ctx.sdk.api.session
+            .list({ limit: ARCHIVED_LIMIT, order: "desc", parentID: null, archived: true }, { signal })
+            .then((response) => response.data)
+      : skipToken,
+    retry: false,
+    staleTime: 30_000,
+    refetchOnMount: true,
+    refetchOnReconnect: true,
+    select: selectSessions,
+  })
 }
 
 export function inboxBusy(status: InboxStatus) {

@@ -142,6 +142,7 @@ export function ProjectSessionRow(props: {
   return (
     <div
       data-sidebar-session-row
+      data-archived={props.session.time.archived !== undefined ? "" : undefined}
       data-leading={leading() ? "occupied" : undefined}
       data-disclosure={props.disclosure ? (props.disclosure.expanded ? "expanded" : "collapsed") : undefined}
       class="relative flex w-full shrink-0"
@@ -269,23 +270,38 @@ export function ProjectSessionRow(props: {
   )
 }
 
+/** Archives a session, or brings an archived one back; its tab closes on archive, as with the archive command. */
 export function ArchiveSessionMenuItem(props: { server: ServerConnection.Key; session: SessionInfo | undefined }) {
   const language = useLanguage()
 
   const global = useGlobal()
 
+  const queryClient = useQueryClient()
+
+  const archived = () => props.session?.time.archived !== undefined
+
   // The menu closes on select, so read the session before the request outlives this item.
-  const archive = () => {
+  const toggle = () => {
     const current = global.serverCtx(props.server)
 
     const session = props.session
 
     const server = props.server
 
+    const archive = !archived()
+
+    const conn = global.servers.list().find((item) => ServerConnection.key(item) === server)
+
     if (!current || !session) return
     void current.sdk.api.session
-      .update({ sessionID: session.id, archived: true })
-      .then(() => notifySessionTabsRemoved({ server, directory: session.location.directory, sessionIDs: [session.id] }))
+      .update({ sessionID: session.id, archived: archive })
+      .then(() => {
+        for (const key of ["home-sessions", "inbox-sessions", "inbox-archived-sessions"])
+          void queryClient.invalidateQueries({ queryKey: [key, conn], exact: true })
+
+        if (archive)
+          notifySessionTabsRemoved({ server, directory: session.location.directory, sessionIDs: [session.id] })
+      })
       .catch((cause) =>
         showToast({
           title: language.t("common.requestFailed"),
@@ -295,11 +311,8 @@ export function ArchiveSessionMenuItem(props: { server: ServerConnection.Key; se
   }
 
   return (
-    <Menu.Item
-      disabled={!props.session || !!props.session.parentID || props.session.time.archived !== undefined}
-      onSelect={archive}
-    >
-      {language.t("common.archive")}
+    <Menu.Item disabled={!props.session || !!props.session.parentID} onSelect={toggle}>
+      {language.t(archived() ? "sidebar.inbox.unarchive" : "common.archive")}
     </Menu.Item>
   )
 }

@@ -639,3 +639,8 @@
 [data-sidebar-group][data-collapsed] [data-slot="group-disclosure"]:dir(rtl) > * {
   transform: rotate(90deg);
 }
+
+/* Archived sessions the Customize sidebar's Archived filter shows read as set aside, as in the inbox. */
+[data-sidebar-customized] :is([data-titlebar-tab], [data-sidebar-session-row])[data-archived]:not(:hover, :focus-within) {
+  opacity: 0.5;
+}
