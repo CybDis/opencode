@@ -6,12 +6,12 @@ Goal: the local patches rebased onto `vX.Y.Z` on a new branch `update-vX.Y.Z`, t
 
 ## Hard rules
 
-- Never push (`origin` is the user's fork CybDis/opencode, `upstream` is anomalyco/opencode).
+- Never push (`fork` is the user's fork CybDis/opencode, `origin` is anomalyco/opencode; never point `origin` at the fork, it changes the OpenCode project ID).
 - Never move, reset or rebase `sidebar-projekte`, and never edit the main checkout `~/dev/OpenCode`.
   Work only in the new worktree.
 - Never install the app (nothing into /Applications), never launch, quit or restart OpenCode or its server,
   never touch `~/Library/Application Support/ai.opencode.desktop` or `~/.local/share/opencode`.
-- Do not change git config (the `upstream` fetch refspec is deliberately narrow; fetch explicitly as below).
+- Do not change git config (the `origin` fetch refspec is deliberately narrow; fetch explicitly as below).
 - If unsure about a conflict, a dropped patch or a failing test: stop, leave the worktree as it is, and report.
   Keeping a patch is safer than dropping it; never resolve a conflict by discarding upstream code you don't understand.
 
@@ -20,8 +20,8 @@ Goal: the local patches rebased onto `vX.Y.Z` on a new branch `update-vX.Y.Z`, t
 ```sh
 TAG=vX.Y.Z
 cd ~/dev/OpenCode
-git fetch upstream tag "$TAG" --no-tags
-git fetch upstream +refs/heads/dev:refs/remotes/upstream/dev   # only to compare against dev
+git fetch origin tag "$TAG" --no-tags
+git fetch origin +refs/heads/dev:refs/remotes/origin/dev   # only to compare against dev
 OLD=$(git describe --tags --abbrev=0 --match 'v[0-9]*' sidebar-projekte)   # release the patches sit on
 WT=~/dev/OpenCode-worktrees/update-$TAG
 git worktree add -b "update-$TAG" "$WT" sidebar-projekte
