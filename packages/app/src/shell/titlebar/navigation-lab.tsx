@@ -169,10 +169,12 @@ function NavigationSurface(props: { sidebar: boolean; width: number }) {
       orientation={props.sidebar ? "vertical" : "horizontal"}
       sections={group?.sections}
       tabFooter={group?.tabFooter}
+      tabHighlighted={group?.tabHighlighted}
       tabLabel={group?.tabLabel}
       tabs={tabs.store}
       currentTab={route.currentTab()}
       onNavigate={(tab, element) => {
+        group?.onTabNavigate?.(tab)
         tabs.select(tab)
         element?.scrollIntoView({ block: "nearest", inline: "nearest" })
       }}

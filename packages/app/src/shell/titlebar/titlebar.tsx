@@ -360,6 +360,7 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
                 highlightActive={highlightActive?.()}
                 sections={grouped?.sections}
                 tabFooter={grouped?.tabFooter}
+                tabHighlighted={grouped?.tabHighlighted}
                 tabLabel={grouped?.tabLabel}
                 tabMenu={grouped?.tabMenu}
                 tabDisclosure={grouped?.tabDisclosure}
@@ -369,6 +370,7 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
                 currentTab={currentTab()}
                 onNavigate={(tab, el) => {
                   onNavigate?.()
+                  grouped?.onTabNavigate?.(tab)
                   tabs.select(tab)
                   el?.scrollIntoView({ behavior: "instant", block: "nearest" })
                 }}

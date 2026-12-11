@@ -116,6 +116,10 @@ function samePlans(a: SectionPlan[], b: SectionPlan[]) {
 export type SidebarStripGrouping = {
   sections: TabStripSection[]
   tabFooter?: (tab: Tab) => JSX.Element | undefined
+  /** False while a subagent row below the tab is the shown session, and so carries the highlight instead. */
+  tabHighlighted?: (tab: SessionTab) => boolean
+  /** Runs before a clicked tab is selected. */
+  onTabNavigate?: (tab: Tab) => void
   tabLabel?: (tab: Tab) => string | undefined
   tabMenu?: (tab: SessionTab) => JSX.Element
   tabDisclosure?: (tab: SessionTab) => SubagentDisclosure | undefined
@@ -221,11 +225,20 @@ function CustomizedSidebarView(props: {
   // Rows sort by the time their age shows: the current run's start, else when the session went idle or changed.
   const activity = (session: SessionInfo) => workingSince(session) ?? sessionActivitySince(session, false)
 
+  // A tab remembers the subagent it shows. With a row of its own, that subagent is the current session, not the tab's.
+  const shownSubagent = (tab: Tab) => {
+    if (!view.show.subagents || tab.type !== "session" || !tab.routeSessionId) return
+    const session = ctxOf(tab.server)?.data.session.get(tab.routeSessionId)
+
+    return session?.parentID && session.time.archived === undefined ? session.id : undefined
+  }
+
   const rows = createMemo<Row[]>(() => {
     const current = props.currentTab
 
-    const isActive = (server: string, sessionID: string) =>
-      current?.type === "session" && current.server === server && current.sessionId === sessionID
+    const shown = current?.type === "session" ? (shownSubagent(current) ?? current.sessionId) : undefined
+
+    const isActive = (server: string, sessionID: string) => current?.server === server && shown === sessionID
 
     const openRows = tabs.visible.map((tab, order): Row => {
       const ctx = ctxOf(tab.server)
@@ -1014,6 +1027,11 @@ function CustomizedSidebarView(props: {
             return sections()
           },
           tabFooter,
+          tabHighlighted: (tab) => !shownSubagent(tab),
+          // The subagent has its own row, so the tab's row leads back to its own session.
+          onTabNavigate: (tab) => {
+            if (tab.type === "session" && shownSubagent(tab)) tabs.rememberSessionRoute(tab, tab.sessionId)
+          },
           tabLabel,
           tabMenu,
           tabDisclosure,

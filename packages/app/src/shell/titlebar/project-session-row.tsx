@@ -1,4 +1,4 @@
-import { createMemo, createSignal, onCleanup, Show, untrack, type JSX } from "solid-js"
+import { createEffect, createMemo, createSignal, onCleanup, Show, untrack, type JSX } from "solid-js"
 import { useQueryClient } from "@tanstack/solid-query"
 import type { SessionInfo } from "@opencode/client/promise"
 import { ActivityRing } from "@opencode/ui/activity-ring"
@@ -139,8 +139,16 @@ export function ProjectSessionRow(props: {
 
   let title: HTMLSpanElement | undefined
 
+  let row: HTMLDivElement | undefined
+
+  // A subagent opened from its session's transcript can sit out of view, so the list follows it.
+  createEffect(() => {
+    if (props.active && props.depth) row?.scrollIntoView({ block: "nearest" })
+  })
+
   return (
     <div
+      ref={row}
       data-sidebar-session-row
       data-archived={props.session.time.archived !== undefined ? "" : undefined}
       data-leading={leading() ? "occupied" : undefined}

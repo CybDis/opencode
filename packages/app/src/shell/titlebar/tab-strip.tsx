@@ -668,6 +668,8 @@ export function TitlebarTabStrip(props: {
   tabContextMenu?: (tab: Tab) => JSX.Element | undefined
   /** Vertical only: extra content rendered right after a tab row (e.g. its subagent sessions). */
   tabFooter?: (tab: Tab) => JSX.Element | undefined
+  /** Vertical only: false leaves the current session tab unhighlighted, as one of its footer rows carries it. */
+  tabHighlighted?: (tab: SessionTab) => boolean
   /** Vertical only: a faint trailing label on a tab row (e.g. its server). */
   tabLabel?: (tab: Tab) => string | undefined
   /** Vertical only: menu items shown above a session tab's own. */
@@ -849,7 +851,7 @@ export function TitlebarTabStrip(props: {
           label={label()}
           hideAvatar={section?.hideAvatars}
           active={active()}
-          highlightActive={props.highlightActive}
+          highlightActive={props.highlightActive !== false && (!vertical() || props.tabHighlighted?.(tab) !== false)}
           orientation={vertical() ? "vertical" : "horizontal"}
           serverCtx={serverCtx()}
           view={view()}
