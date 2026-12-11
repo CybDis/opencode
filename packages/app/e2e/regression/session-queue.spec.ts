@@ -1480,9 +1480,9 @@ for (const delivery of ["steer", "queue"] as const) {
       await expect(bubble).toHaveCSS("color", colors.pending.text)
       await expect(bubble).toHaveCSS("transition-duration", "0s")
       await expect(pending.locator('[data-slot="user-message-copy-wrapper"]')).toHaveCSS("opacity", "1")
-      // Pending closes the meta line, after the agent and model that show on hover.
+      // Pending closes the meta line, after the send time, agent and model that show on hover.
       await expect(pending.locator('[data-slot="user-message-meta"]')).toHaveText(
-        /^Build\s*·\s*Queue Model\s*·\s*Pending$/,
+        /^\d[^·]*·\s*Build\s*·\s*Queue Model\s*·\s*Pending$/,
         {
           useInnerText: true,
         },
@@ -1567,9 +1567,12 @@ for (const delivery of ["steer", "queue"] as const) {
 
     if (colors) {
       await expect(bubble).toHaveAttribute("data-delivery-marker", "pending")
-      await expect(pending.locator('[data-slot="user-message-meta"]')).toHaveText(/^Build\s*·\s*Queue Model$/, {
-        useInnerText: true,
-      })
+      await expect(pending.locator('[data-slot="user-message-meta"]')).toHaveText(
+        /^\d[^·]*·\s*Build\s*·\s*Queue Model$/,
+        {
+          useInnerText: true,
+        },
+      )
       await expect(bubble).toHaveCSS("background-color", colors.delivered.background)
       await expect(bubble).toHaveCSS("color", colors.delivered.text)
       // Only delivery animates the colour; reduced motion switches instantly.

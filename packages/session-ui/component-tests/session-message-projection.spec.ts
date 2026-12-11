@@ -94,8 +94,8 @@ test.describe("message actions menu", () => {
       const revert = page.getByRole("menuitem", { name: "Revert to here", exact: true })
       const remove = page.getByRole("menuitem", { name: "Delete", exact: true })
 
-      // The meta line keeps agent and model; the time lives in the menu.
-      await expect(timeline.locator('[data-slot="user-message-meta"] time')).toHaveCount(0)
+      // The meta line leads with the absolute send time; the menu names the day relatively.
+      await expect(timeline.locator('[data-slot="user-message-meta"] time')).toHaveAttribute("datetime", /^\d{4}-\d\d-\d\dT/)
 
       const bubble = timeline.locator('[data-slot="user-message-text"]')
       await timeline.getByLabel("Delivery state").selectOption("delivered")
@@ -391,18 +391,19 @@ test("marks pending metadata without badging delivered, starting, or queued prom
 
   await text.hover()
   await expect(timeline.locator('[data-slot="user-message-meta-item"]')).toHaveText([
+    /^\d.*\d\d/,
     "Build",
     "Claude Sonnet 4",
     "Balanced",
   ])
   const separator = timeline.locator('[data-slot="user-message-meta-label"] [data-slot="user-message-meta-separator"]')
-  await expect(separator).toHaveText("\u00B7")
+  await expect(separator).toHaveText(["\u00B7", "\u00B7"])
   await expect(timeline.locator('[data-slot="user-message-meta-label"]')).toHaveCSS("gap", "4px")
 
-  // A steer reads agent · model · Pending. Pending stays in view; the agent and model show on hover, as on any message.
+  // A steer reads time · agent · model · Pending. Pending stays in view; the rest shows on hover, as on any message.
   await timeline.getByLabel("Delivery state").selectOption("steering")
   await expect(timeline.locator('[data-slot="user-message-meta"]')).toHaveText(
-    /^Build\s*·\s*Claude Sonnet 4\s*Balanced\s*·\s*Pending$/,
+    /^\d[^·]*·\s*Build\s*·\s*Claude Sonnet 4\s*Balanced\s*·\s*Pending$/,
     { useInnerText: true },
   )
   await expect(timeline.locator('[data-slot="user-message-meta-label"]')).toHaveCSS("opacity", "1")

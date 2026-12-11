@@ -209,7 +209,8 @@ for (const visible of [false, true]) {
 
     for (const item of meta) {
       // A delivered message keeps its hidden Pending label in the DOM, so read only the rendered text.
-      if (visible) await expect(item).toContainText(/^Build\s*·/, { useInnerText: true })
+      // The user message leads with its send time; the assistant's line starts with the agent.
+      if (visible) await expect(item).toContainText(/^(\d[^·]*·\s*)?Build\s*·/, { useInnerText: true })
       else await expect(item).not.toContainText("Build")
     }
   })

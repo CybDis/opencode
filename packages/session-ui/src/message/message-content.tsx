@@ -102,7 +102,7 @@ const decodeAttachedSecrets = Schema.decodeUnknownOption(
   }),
 )
 
-type MetaItem = { label: string; variant?: boolean; tooltip?: () => JSX.Element }
+type MetaItem = { label: string; variant?: boolean; tooltip?: () => JSX.Element; dateTime?: string }
 
 // The variant follows the model name without a separator, so the model leads.
 function modelItems(data: ReturnType<typeof useData>, model: SessionMessageAssistant["model"]): MetaItem[] {
@@ -130,9 +130,12 @@ function MetaItems(props: { items: MetaItem[]; slot: "user-message" | "text-part
             <span
               data-slot={`${props.slot}-meta-item`}
               data-variant={item.variant ? "" : undefined}
+              data-time={item.dateTime ? "" : undefined}
               dir={props.slot === "text-part" ? "auto" : undefined}
             >
-              {item.label}
+              <Show when={item.dateTime} fallback={item.label}>
+                {(dateTime) => <time dateTime={dateTime()}>{item.label}</time>}
+              </Show>
             </span>
           </Tooltip>
         </>
@@ -364,8 +367,24 @@ export function CurrentUserMessageDisplay(props: {
     return new Intl.DateTimeFormat(i18n.locale(), { dateStyle: "medium", timeStyle: "short" }).format(created)
   }
 
-  // A waiting steer reads agent · model · Pending; mobile shows the agent and model in the composer instead.
-  const metaLabels = createMemo(() => (mobile() ? [] : [...agentItems(), ...modelItems(data, props.model)]))
+  // When the message was sent, as an absolute date and time: it never goes stale, so it needs no clock.
+  const sentAt = createMemo((): MetaItem => {
+    const created = new Date(props.message.time.created)
+
+    return {
+      label: new Intl.DateTimeFormat(i18n.locale(), {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      }).format(created),
+      dateTime: created.toISOString(),
+    }
+  })
+
+  // A waiting steer reads date · agent · model · Pending; mobile shows the agent and model in the composer instead.
+  const metaLabels = createMemo(() => (mobile() ? [] : [sentAt(), ...agentItems(), ...modelItems(data, props.model)]))
 
   // In a run, only the last message keeps the meta line; every bubble offers its actions from its own chevron.
   // Bubble corners tighten where two bubbles meet, as in the iOS app's grouped corners.

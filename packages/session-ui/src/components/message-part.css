@@ -318,8 +318,10 @@
     overflow: hidden;
     text-overflow: ellipsis;
 
-    /* The variant reads as a qualifier of the model before it, so it is never the part that truncates. */
-    &[data-variant] {
+    /* The variant reads as a qualifier of the model before it, so it is never the part that truncates; nor is the
+       send time, which a cut-off digit would misstate. */
+    &[data-variant],
+    &[data-time] {
       flex: none;
     }
   }
