@@ -110,7 +110,11 @@ export function sidebarView<R extends SidebarRow>(
 
   const top = kept
     .filter((row) => row.parentKey === undefined || !keys.has(row.parentKey))
-    .toSorted((a, b) => Number(b.open) - Number(a.open) || compare(a, b) || byKey(a, b))
+    // Manual keeps the open tabs first, in their saved order; the other orderings mix them in, so opening a row
+    // leaves it where it was.
+    .toSorted(
+      (a, b) => (state.ordering === "manual" ? Number(b.open) - Number(a.open) : 0) || compare(a, b) || byKey(a, b),
+    )
 
   // A collapsed session still shows the branch that leads to the current session, so it stays under its parent.
   const byRow = new Map(kept.map((row) => [row.key, row]))

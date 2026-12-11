@@ -24,7 +24,8 @@ import { ArchiveSessionMenuItem, ProjectSessionRow } from "./project-session-row
 import { isSidebarSessionActivity, mergeSidebarSessions } from "./sidebar-sessions"
 import type { SubagentDisclosure } from "./tab-nav"
 import type { TabStripLeading, TabStripSection } from "./tab-strip"
-import { SessionAgeProvider } from "./session-age"
+import { SessionAgeProvider, sessionActivitySince } from "./session-age"
+import { workingSince } from "./inbox-working"
 import { archivedSessionsQuery } from "./inbox-model"
 import { mergeRootSessionIndex } from "@/runtime/server/session-index"
 import { SidebarViewMenu } from "./sidebar-view-menu"
@@ -217,6 +218,9 @@ function CustomizedSidebarView(props: {
 
   const sessionRowKey = (server: string, sessionID: string) => `${server}\u0000${sessionID}`
 
+  // Rows sort by the time their age shows: the current run's start, else when the session went idle or changed.
+  const activity = (session: SessionInfo) => workingSince(session) ?? sessionActivitySince(session, false)
+
   const rows = createMemo<Row[]>(() => {
     const current = props.currentTab
 
@@ -237,8 +241,9 @@ function CustomizedSidebarView(props: {
           parentKey: undefined,
           archived: false,
           status: "idle",
-          updated: 0,
-          created: 0,
+          // A new session is the newest row there is, so it shows first under every ordering.
+          updated: Number.MAX_SAFE_INTEGER,
+          created: Number.MAX_SAFE_INTEGER,
           order,
           conn: connOf(tab.server),
           tab,
@@ -266,7 +271,7 @@ function CustomizedSidebarView(props: {
         parentKey: undefined,
         archived: session?.time.archived !== undefined,
         status: status(ctx, session),
-        updated: session?.time.updated ?? 0,
+        updated: session ? activity(session) : 0,
         created: session?.time.created ?? 0,
         order,
         conn: connOf(tab.server),
@@ -320,7 +325,7 @@ function CustomizedSidebarView(props: {
             parentKey: session.parentID ? sessionRowKey(server, session.parentID) : undefined,
             archived: session.time.archived !== undefined,
             status: status(ctx, session),
-            updated: session.time.updated,
+            updated: activity(session),
             created: session.time.created,
             order: 0,
             conn,
@@ -490,40 +495,76 @@ function CustomizedSidebarView(props: {
     return row ? { type: "row", key: row.key } : undefined
   }
 
-  function GroupFooter(footerProps: { groupKey: string }) {
-    const keys = createMemo(
-      () =>
-        groupByKey()
-          .get(footerProps.groupKey)
-          ?.rows.filter((row) => !anchorOf(row, rowByKey()).open)
-          .map((row) => row.key),
-      undefined,
-      { equals: sameList },
-    )
+  // An open group renders its rows in their sorted order. The strip draws tabs before a section's footer, so the group
+  // splits into one section per run of open tabs and the rows after them; the first section carries the header.
+  // Subagents of an open tab render under that tab.
+  const segments = createMemo(() =>
+    groups().reduce((out, group) => {
+      if (group.children || group.collapsed) return out
+      const list: { key: string; tabs: Tab[]; rows: string[] }[] = [{ key: group.key, tabs: [], rows: [] }]
+
+      group.rows.forEach((row) => {
+        const anchor = anchorOf(row, rowByKey())
+
+        if (!anchor.open) return list[list.length - 1].rows.push(row.key)
+
+        if (anchor !== row || !row.tab) return
+        const last = list[list.length - 1]
+
+        if (last.rows.length > 0) return list.push({ key: `${group.key}#${list.length}`, tabs: [row.tab], rows: [] })
+        last.tabs.push(row.tab)
+      })
+
+      return out.set(group.key, list)
+    }, new Map<string, { key: string; tabs: Tab[]; rows: string[] }[]>()),
+  )
+
+  const segmentRows = createMemo(
+    () => new Map([...segments().values()].flatMap((list) => list.map((item) => [item.key, item.rows] as const))),
+  )
+
+  function SegmentFooter(footerProps: { segmentKey: string }) {
+    const keys = createMemo(() => segmentRows().get(footerProps.segmentKey), undefined, { equals: sameList })
 
     return <For each={keys()}>{(key) => <SessionRowItem rowKey={key} />}</For>
   }
 
-  const leafPlan = (group: SidebarGroup<Row>): SectionPlan => ({
-    key: group.key,
-    tabs: group.rows.flatMap((row) => (row.open && row.tab && (!group.collapsed || row.active) ? [row.tab] : [])),
-    header: group.kind === "all" ? undefined : group.key,
-    hideAvatars: group.kind === "project",
-    footer: group.collapsed ? activeRecent(group) : { type: "group", key: group.key },
-  })
+  const leafPlan = (group: SidebarGroup<Row>): SectionPlan[] => {
+    const header = group.kind === "all" ? undefined : group.key
+    const hideAvatars = group.kind === "project"
+
+    if (group.collapsed)
+      return [
+        {
+          key: group.key,
+          tabs: group.rows.flatMap((row) => (row.open && row.tab && row.active ? [row.tab] : [])),
+          header,
+          hideAvatars,
+          footer: activeRecent(group),
+        },
+      ]
+
+    return (segments().get(group.key) ?? [{ key: group.key, tabs: [], rows: [] }]).map((item, index) => ({
+      key: item.key,
+      tabs: item.tabs,
+      header: index === 0 ? header : undefined,
+      hideAvatars,
+      footer: item.rows.length > 0 ? { type: "group", key: item.key } : undefined,
+    }))
+  }
 
   // Only the shape of the sidebar lives here. Headers and footers read their data live, so a session update that
   // leaves the shape alone keeps every header and row mounted, with its hover, focus, menus and dialogs.
   const plans = createMemo(
     () =>
       result().groups.flatMap((group): SectionPlan[] => {
-        if (!group.children) return [leafPlan(group)]
+        if (!group.children) return leafPlan(group)
 
         // Server → Project keeps every row at one inset: the server reads as a section label above its projects.
         if (!group.collapsed)
           return [
             { key: group.key, tabs: [], header: group.key, hideAvatars: false, footer: undefined },
-            ...group.children.map(leafPlan),
+            ...group.children.flatMap(leafPlan),
           ]
 
         const active = group.children.find((child) => child.rows.some((row) => row.active))
@@ -552,7 +593,7 @@ function CustomizedSidebarView(props: {
         hideAvatars: plan.hideAvatars,
         footer:
           plan.footer?.type === "group" ? (
-            <GroupFooter groupKey={plan.footer.key} />
+            <SegmentFooter segmentKey={plan.footer.key} />
           ) : plan.footer ? (
             <SessionRowItem rowKey={plan.footer.key} flat />
           ) : undefined,

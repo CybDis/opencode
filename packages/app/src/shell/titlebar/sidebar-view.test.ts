@@ -42,10 +42,10 @@ describe("sidebarView", () => {
 
   test.each([
     ["manual", ["open-early", "open-late", "recent-new", "recent-old"]],
-    ["updated", ["open-late", "open-early", "recent-new", "recent-old"]],
-    ["created", ["open-early", "open-late", "recent-old", "recent-new"]],
-    ["attention", ["open-early", "open-late", "recent-new", "recent-old"]],
-  ] as const)("orders open rows before recent ones by %s", (mode, expected) => {
+    ["updated", ["recent-new", "open-late", "recent-old", "open-early"]],
+    ["created", ["recent-old", "open-early", "recent-new", "open-late"]],
+    ["attention", ["recent-new", "open-early", "open-late", "recent-old"]],
+  ] as const)("orders by %s, with open rows first only in manual order", (mode, expected) => {
     expect(keys(ordering, state({ ordering: mode }))).toEqual([...expected])
   })
 
@@ -314,7 +314,7 @@ describe("sidebarView", () => {
       row({ key: "miss", status: "idle" }),
     ]
 
-    expect(keys(rows, state({ ordering: "updated", ...overrides }))).toEqual(expected)
+    expect(keys(rows, state({ ordering: "manual", ...overrides }))).toEqual(expected)
   })
 
   test("project filter keeps rows of the named project", () => {
