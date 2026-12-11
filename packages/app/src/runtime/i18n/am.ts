@@ -1182,7 +1182,6 @@ export const dict = {
   "settings.experimental.sidebarOrganize.list": "አንድ ዝርዝር",
   "settings.experimental.sidebarOrganize.customize": "አብጅ",
   "sidebar.organize.openTab": "ክፍት ትር",
-  "sidebar.organize.showMore": "ተጨማሪ አሳይ",
   "sidebar.view.sessions": "ክፍለ ጊዜዎች",
   "sidebar.view.options": "የእይታ አማራጮች",
   "sidebar.view.grouping": "በቡድን አደራጅ",

@@ -1239,7 +1239,6 @@ export const dict = {
   "settings.experimental.sidebarOrganize.list": "එක් ලැයිස්තුවක්",
   "settings.experimental.sidebarOrganize.customize": "අභිරුචිකරණය කරන්න",
   "sidebar.organize.openTab": "විවෘත ටැබය",
-  "sidebar.organize.showMore": "තව පෙන්වන්න",
   "sidebar.view.sessions": "සැසි",
   "sidebar.view.options": "දසුන් විකල්ප",
   "sidebar.view.grouping": "සමූහගත කරන්න",

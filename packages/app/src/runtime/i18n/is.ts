@@ -1220,7 +1220,6 @@ export const dict = {
   "settings.experimental.sidebarOrganize.list": "Einn listi",
   "settings.experimental.sidebarOrganize.customize": "Sérsníða",
   "sidebar.organize.openTab": "Opinn flipi",
-  "sidebar.organize.showMore": "Sýna meira",
   "sidebar.view.sessions": "Setur",
   "sidebar.view.options": "Skoðunarvalkostir",
   "sidebar.view.grouping": "Flokka eftir",

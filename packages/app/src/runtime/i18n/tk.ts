@@ -1232,7 +1232,6 @@ export const dict = {
   "settings.experimental.sidebarOrganize.list": "Bir sanaw",
   "settings.experimental.sidebarOrganize.customize": "Sazla",
   "sidebar.organize.openTab": "Açyk goýma",
-  "sidebar.organize.showMore": "Köpräk görkez",
   "sidebar.view.sessions": "Sessiýalar",
   "sidebar.view.options": "Görnüş sazlamalary",
   "sidebar.view.grouping": "Toparlamak",

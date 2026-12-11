@@ -1250,7 +1250,6 @@ export const dict = {
   "settings.experimental.sidebarOrganize.list": "ایک فہرست",
   "settings.experimental.sidebarOrganize.customize": "حسب ضرورت بنائیں",
   "sidebar.organize.openTab": "ٹیب کھولیں",
-  "sidebar.organize.showMore": "مزید دکھائیں",
   "sidebar.view.sessions": "سیشنز",
   "sidebar.view.options": "منظر کے اختیارات",
   "sidebar.view.grouping": "گروپ بندی",

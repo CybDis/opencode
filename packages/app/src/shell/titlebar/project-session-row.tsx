@@ -230,12 +230,47 @@ export function ProjectSessionRow(props: {
             {language.t("common.export")}…
           </Menu.Item>
           <Menu.Separator />
+          <ArchiveSessionMenuItem server={props.server} session={props.session} />
           <Menu.Item disabled={!ctx()} onSelect={() => dialog.show(() => <DeleteDialog />)}>
             {language.t("common.delete")}…
           </Menu.Item>
         </Menu.Context.Content>
       </Menu.Context.Portal>
     </Menu.Context>
+  )
+}
+
+export function ArchiveSessionMenuItem(props: { server: ServerConnection.Key; session: SessionInfo | undefined }) {
+  const language = useLanguage()
+
+  const global = useGlobal()
+
+  // The menu closes on select, so read the session before the request outlives this item.
+  const archive = () => {
+    const current = global.serverCtx(props.server)
+
+    const session = props.session
+
+    const server = props.server
+
+    if (!current || !session) return
+    void current.sdk.api.session
+      .update({ sessionID: session.id, archived: true })
+      .then(() =>
+        notifySessionTabsRemoved({ server, directory: session.location.directory, sessionIDs: [session.id] }),
+      )
+      .catch((cause) =>
+        showToast({
+          title: language.t("common.requestFailed"),
+          description: errorMessage(cause, language.t("common.requestFailed")),
+        }),
+      )
+  }
+
+  return (
+    <Menu.Item disabled={!props.session || !!props.session.parentID || props.session.time.archived !== undefined} onSelect={archive}>
+      {language.t("common.archive")}
+    </Menu.Item>
   )
 }
 

@@ -1271,7 +1271,6 @@ export const dict = {
   "settings.experimental.sidebarOrganize.list": "รายการเดียว",
   "settings.experimental.sidebarOrganize.customize": "ปรับแต่ง",
   "sidebar.organize.openTab": "เปิดแท็บ",
-  "sidebar.organize.showMore": "แสดงเพิ่มเติม",
   "sidebar.view.sessions": "เซสชัน",
   "sidebar.view.options": "ตัวเลือกมุมมอง",
   "sidebar.view.grouping": "จัดกลุ่มตาม",

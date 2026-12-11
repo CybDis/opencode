@@ -1274,7 +1274,6 @@ export const dict = {
   "settings.experimental.sidebarOrganize.list": "Vienas sąrašas",
   "settings.experimental.sidebarOrganize.customize": "Tinkinti",
   "sidebar.organize.openTab": "Atverti skirtuką",
-  "sidebar.organize.showMore": "Rodyti daugiau",
   "sidebar.view.sessions": "Seansai",
   "sidebar.view.options": "Rodinio parinktys",
   "sidebar.view.grouping": "Grupuoti pagal",

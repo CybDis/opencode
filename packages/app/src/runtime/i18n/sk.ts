@@ -1283,7 +1283,6 @@ export const dict = {
   "settings.experimental.sidebarOrganize.list": "Jeden zoznam",
   "settings.experimental.sidebarOrganize.customize": "Prispôsobiť",
   "sidebar.organize.openTab": "Otvoriť kartu",
-  "sidebar.organize.showMore": "Zobraziť viac",
   "sidebar.view.sessions": "Relácie",
   "sidebar.view.options": "Možnosti zobrazenia",
   "sidebar.view.grouping": "Zoskupiť podľa",

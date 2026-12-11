@@ -1267,7 +1267,6 @@ export const dict = {
   "settings.experimental.sidebarOrganize.list": "Una sola llista",
   "settings.experimental.sidebarOrganize.customize": "Personalitza",
   "sidebar.organize.openTab": "Pestanya oberta",
-  "sidebar.organize.showMore": "Mostra'n més",
   "sidebar.view.sessions": "Sessions",
   "sidebar.view.options": "Opcions de visualització",
   "sidebar.view.grouping": "Agrupa per",

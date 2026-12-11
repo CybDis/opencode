@@ -1242,7 +1242,6 @@ export const dict = {
   "settings.experimental.sidebarOrganize.list": "Một danh sách",
   "settings.experimental.sidebarOrganize.customize": "Tùy chỉnh",
   "sidebar.organize.openTab": "Tab đang mở",
-  "sidebar.organize.showMore": "Hiển thị thêm",
   "sidebar.view.sessions": "Phiên",
   "sidebar.view.options": "Tùy chọn hiển thị",
   "sidebar.view.grouping": "Nhóm theo",

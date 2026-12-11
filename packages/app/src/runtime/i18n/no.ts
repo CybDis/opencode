@@ -1300,7 +1300,6 @@ export const dict = {
   "settings.experimental.sidebarOrganize.list": "Én liste",
   "settings.experimental.sidebarOrganize.customize": "Tilpass",
   "sidebar.organize.openTab": "Åpne fane",
-  "sidebar.organize.showMore": "Vis mer",
   "sidebar.view.sessions": "Økter",
   "sidebar.view.options": "Visningsalternativer",
   "sidebar.view.grouping": "Grupper etter",

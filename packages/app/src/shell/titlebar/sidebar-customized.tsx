@@ -3,7 +3,6 @@ import { createEffect, createMemo, For, onCleanup, Show, type JSX } from "solid-
 import { createStore } from "solid-js/store"
 import { useQueries } from "@tanstack/solid-query"
 import type { SessionInfo } from "@opencode/client/promise"
-import { Button } from "@opencode/ui/button"
 import { Icon } from "@opencode/ui/icon"
 import { IconButton } from "@opencode/ui/icon-button"
 import { Menu } from "@opencode/ui/menu"
@@ -21,7 +20,7 @@ import { sessionStatus } from "@/shell/layout/project-avatar-state"
 import { ProjectIcon } from "@/shell/layout/project-icon"
 import { createProjectSessionActions } from "@/shell/tabs/project-sessions"
 import { tabKey, useTabs, type SessionTab, type Tab } from "@/shell/tabs/tabs"
-import { ProjectSessionRow } from "./project-session-row"
+import { ArchiveSessionMenuItem, ProjectSessionRow } from "./project-session-row"
 import { isSidebarSessionActivity, mergeSidebarSessions } from "./sidebar-sessions"
 import type { TabStripLeading, TabStripSection } from "./tab-strip"
 import { SidebarViewMenu } from "./sidebar-view-menu"
@@ -62,11 +61,6 @@ export function createCustomizedSubagents() {
 
   return () => view.show.subagents
 }
-
-const RECENT_STEP = 5
-
-// One ungrouped list holds every project's sessions, so it shows more before "Show more".
-const RECENT_STEP_UNGROUPED = 10
 
 type Row = SidebarRow & {
   conn: ServerConnection.Any | undefined
@@ -142,9 +136,8 @@ export function SidebarCustomized(props: {
   const [view, setView] = persisted(Persist.global("sidebar.view"), ViewState, DEFAULT_VIEW)
 
   // Filters narrow the list for this window only; they reset on reload.
-  const [local, setLocal] = createStore<{ filters: SidebarFilters; limits: Record<string, number> }>({
+  const [local, setLocal] = createStore<{ filters: SidebarFilters }>({
     filters: { status: [], server: [], project: [] },
-    limits: {},
   })
 
   const connected = createMemo(() =>
@@ -214,6 +207,7 @@ export function SidebarCustomized(props: {
           open: true,
           active: current === tab,
           parentKey: undefined,
+          archived: false,
           status: "idle",
           updated: 0,
           created: 0,
@@ -242,6 +236,7 @@ export function SidebarCustomized(props: {
         open: true,
         active: isActive(tab.server, tab.sessionId),
         parentKey: undefined,
+        archived: session?.time.archived !== undefined,
         status: status(ctx, session),
         updated: session?.time.updated ?? 0,
         created: session?.time.created ?? 0,
@@ -291,6 +286,7 @@ export function SidebarCustomized(props: {
             open: false,
             active: isActive(server, session.id),
             parentKey: session.parentID ? sessionRowKey(server, session.parentID) : undefined,
+            archived: false,
             status: status(ctx, session),
             updated: session.time.updated,
             created: session.time.created,
@@ -416,48 +412,17 @@ export function SidebarCustomized(props: {
   }
 
   function GroupFooter(footerProps: { groupKey: string }) {
-    const footer = createMemo(
-      () => {
-        const group = groupByKey().get(footerProps.groupKey)
-
-        if (!group) return { keys: [], more: false, limit: 0, step: 0 }
-
-        const footerRows = group.rows.filter((row) => !anchorOf(row, rowByKey()).open)
-
-        const topLevel = footerRows.filter((row) => anchorOf(row, rowByKey()) === row)
-
-        const step = group.kind === "all" ? RECENT_STEP_UNGROUPED : RECENT_STEP
-
-        const limit = local.limits[group.key] ?? step
-
-        const shown = new Set(topLevel.slice(0, limit))
-
-        return {
-          keys: footerRows.filter((row) => shown.has(anchorOf(row, rowByKey()))).map((row) => row.key),
-          more: topLevel.length > limit,
-          limit,
-          step,
-        }
-      },
+    const keys = createMemo(
+      () =>
+        groupByKey()
+          .get(footerProps.groupKey)
+          ?.rows.filter((row) => !anchorOf(row, rowByKey()).open)
+          .map((row) => row.key),
       undefined,
-      { equals: (a, b) => sameList(a.keys, b.keys) && a.more === b.more && a.limit === b.limit && a.step === b.step },
+      { equals: sameList },
     )
 
-    return (
-      <>
-        <For each={footer().keys}>{(key) => <SessionRowItem rowKey={key} />}</For>
-        <Show when={footer().more}>
-          <Button
-            variant="ghost-muted"
-            size="small"
-            class="ms-[23px] self-start"
-            onClick={() => setLocal("limits", footerProps.groupKey, footer().limit + footer().step)}
-          >
-            {language.t("sidebar.organize.showMore")}
-          </Button>
-        </Show>
-      </>
-    )
+    return <For each={keys()}>{(key) => <SessionRowItem rowKey={key} />}</For>
   }
 
   const leafPlan = (group: SidebarGroup<Row>): SectionPlan => ({
@@ -558,6 +523,10 @@ export function SidebarCustomized(props: {
 
     return row ? showLabel(row, groupOf(key)) : undefined
   }
+
+  const tabMenu = (tab: SessionTab) => (
+    <ArchiveSessionMenuItem server={tab.server} session={ctxOf(tab.server)?.data.session.get(tab.sessionId)} />
+  )
 
   function GroupHeader(headerProps: { groupKey: string }) {
     return <Show when={groupByKey().get(headerProps.groupKey)}>{(group) => <GroupHeaderView group={group()} />}</Show>
@@ -755,7 +724,7 @@ export function SidebarCustomized(props: {
         />
       </div>
       <div class="flex min-h-0 flex-1 flex-col pt-1">
-        {props.children({ sections: sections(), tabFooter, tabLabel })}
+        {props.children({ sections: sections(), tabFooter, tabLabel, tabMenu })}
         <Show when={filterCount() > 0 && !visibleRows().some((row) => !row.active)}>
           <div class="px-2 py-2 text-12-regular text-v2-text-text-faint">
             {language.t("sidebar.view.noMatch")}{" "}

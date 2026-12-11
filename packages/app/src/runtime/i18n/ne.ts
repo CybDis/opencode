@@ -1238,7 +1238,6 @@ export const dict = {
   "settings.experimental.sidebarOrganize.list": "एउटै सूची",
   "settings.experimental.sidebarOrganize.customize": "अनुकूलन गर्नुहोस्",
   "sidebar.organize.openTab": "खुला ट्याब",
-  "sidebar.organize.showMore": "थप देखाउनुहोस्",
   "sidebar.view.sessions": "सत्रहरू",
   "sidebar.view.options": "दृश्य विकल्पहरू",
   "sidebar.view.grouping": "समूहबद्ध गर्ने आधार",

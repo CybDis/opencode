@@ -1339,7 +1339,6 @@ export const dict = {
   "settings.experimental.sidebarOrganize.list": "Один список",
   "settings.experimental.sidebarOrganize.customize": "Налаштувати",
   "sidebar.organize.openTab": "Відкрити вкладку",
-  "sidebar.organize.showMore": "Показати більше",
   "sidebar.view.sessions": "Сесії",
   "sidebar.view.options": "Параметри перегляду",
   "sidebar.view.grouping": "Групувати за",

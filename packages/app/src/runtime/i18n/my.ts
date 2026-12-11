@@ -1247,7 +1247,6 @@ export const dict = {
   "settings.experimental.sidebarOrganize.list": "စာရင်းတစ်ခုတည်း",
   "settings.experimental.sidebarOrganize.customize": "စိတ်ကြိုက်ပြင်ရန်",
   "sidebar.organize.openTab": "ဖွင့်ထားသော တက်ဘ်",
-  "sidebar.organize.showMore": "နောက်ထပ်ပြရန်",
   "sidebar.view.sessions": "စက်ရှင်များ",
   "sidebar.view.options": "ပြသမှု ရွေးချယ်စရာများ",
   "sidebar.view.grouping": "အုပ်စုဖွဲ့ရန်",

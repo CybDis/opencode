@@ -1226,7 +1226,6 @@ export const dict = {
   "settings.experimental.sidebarOrganize.list": "បញ្ជីតែមួយ",
   "settings.experimental.sidebarOrganize.customize": "ប្ដូរតាមបំណង",
   "sidebar.organize.openTab": "ផ្ទាំងដែលបើក",
-  "sidebar.organize.showMore": "បង្ហាញច្រើនទៀត",
   "sidebar.view.sessions": "សម័យ",
   "sidebar.view.options": "ជម្រើសទិដ្ឋភាព",
   "sidebar.view.grouping": "ដាក់ជាក្រុមតាម",

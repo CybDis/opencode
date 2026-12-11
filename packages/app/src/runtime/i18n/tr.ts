@@ -1312,7 +1312,6 @@ export const dict = {
   "settings.experimental.sidebarOrganize.list": "Tek liste",
   "settings.experimental.sidebarOrganize.customize": "Özelleştir",
   "sidebar.organize.openTab": "Açık sekme",
-  "sidebar.organize.showMore": "Daha fazla göster",
   "sidebar.view.sessions": "Oturumlar",
   "sidebar.view.options": "Görünüm seçenekleri",
   "sidebar.view.grouping": "Gruplama",

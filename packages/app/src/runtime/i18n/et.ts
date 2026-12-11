@@ -1224,7 +1224,6 @@ export const dict = {
   "settings.experimental.sidebarOrganize.list": "Üks loend",
   "settings.experimental.sidebarOrganize.customize": "Kohanda",
   "sidebar.organize.openTab": "Ava vahekaart",
-  "sidebar.organize.showMore": "Näita rohkem",
   "sidebar.view.sessions": "Seansid",
   "sidebar.view.options": "Vaate valikud",
   "sidebar.view.grouping": "Rühmita",

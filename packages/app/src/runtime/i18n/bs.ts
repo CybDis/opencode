@@ -1320,7 +1320,6 @@ export const dict = {
   "settings.experimental.sidebarOrganize.list": "Jedna lista",
   "settings.experimental.sidebarOrganize.customize": "Prilagodi",
   "sidebar.organize.openTab": "Otvori karticu",
-  "sidebar.organize.showMore": "Prikaži više",
   "sidebar.view.sessions": "Sesije",
   "sidebar.view.options": "Opcije prikaza",
   "sidebar.view.grouping": "Grupiši po",

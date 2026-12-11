@@ -1246,7 +1246,6 @@ export const dict = {
   "settings.experimental.sidebarOrganize.list": "Една листа",
   "settings.experimental.sidebarOrganize.customize": "Прилагоди",
   "sidebar.organize.openTab": "Отвори картичка",
-  "sidebar.organize.showMore": "Прикажи повеќе",
   "sidebar.view.sessions": "Сесии",
   "sidebar.view.options": "Опции за приказ",
   "sidebar.view.grouping": "Групирај по",

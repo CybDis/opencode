@@ -1240,7 +1240,6 @@ export const dict = {
   "settings.experimental.sidebarOrganize.list": "एक सूची",
   "settings.experimental.sidebarOrganize.customize": "कस्टमाइज़ करें",
   "sidebar.organize.openTab": "टैब खोलें",
-  "sidebar.organize.showMore": "और दिखाएँ",
   "sidebar.view.sessions": "सेशन",
   "sidebar.view.options": "दृश्य विकल्प",
   "sidebar.view.grouping": "समूहित करें",

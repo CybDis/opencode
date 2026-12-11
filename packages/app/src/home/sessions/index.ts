@@ -22,13 +22,18 @@ export async function loadHomeSessionIndex(
       limit: number
       order: "desc"
       parentID: null
+      archived: false
       cursor?: string
     },
     options: { signal?: AbortSignal },
   ) => Promise<SessionsResponse>,
   signal?: AbortSignal,
 ) {
-  const response = await list({ limit: HOME_SESSION_PAGE_LIMIT, order: "desc", parentID: null }, { signal })
+  // Archiving bumps a session's update time, so archived sessions would otherwise crowd live ones out of the page.
+  const response = await list(
+    { limit: HOME_SESSION_PAGE_LIMIT, order: "desc", parentID: null, archived: false },
+    { signal },
+  )
 
   return retainHomeSessions(parseHomeSessionIndex(response.data), HOME_SESSION_INDEX_LIMIT, Date.now())
 }

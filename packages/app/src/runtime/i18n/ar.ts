@@ -1311,7 +1311,6 @@ export const dict = {
   "settings.experimental.sidebarOrganize.list": "قائمة واحدة",
   "settings.experimental.sidebarOrganize.customize": "تخصيص",
   "sidebar.organize.openTab": "فتح علامة تبويب",
-  "sidebar.organize.showMore": "عرض المزيد",
   "sidebar.view.sessions": "الجلسات",
   "sidebar.view.options": "خيارات العرض",
   "sidebar.view.grouping": "التجميع حسب",

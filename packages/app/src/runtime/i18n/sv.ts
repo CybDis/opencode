@@ -1240,7 +1240,6 @@ export const dict = {
   "settings.experimental.sidebarOrganize.list": "En lista",
   "settings.experimental.sidebarOrganize.customize": "Anpassa",
   "sidebar.organize.openTab": "Öppen flik",
-  "sidebar.organize.showMore": "Visa mer",
   "sidebar.view.sessions": "Sessioner",
   "sidebar.view.options": "Visningsalternativ",
   "sidebar.view.grouping": "Gruppera efter",

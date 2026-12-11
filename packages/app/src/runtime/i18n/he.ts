@@ -1221,7 +1221,6 @@ export const dict = {
   "settings.experimental.sidebarOrganize.list": "רשימה אחת",
   "settings.experimental.sidebarOrganize.customize": "התאמה אישית",
   "sidebar.organize.openTab": "פתח כרטיסייה",
-  "sidebar.organize.showMore": "הצג עוד",
   "sidebar.view.sessions": "הפעלות",
   "sidebar.view.options": "אפשרויות תצוגה",
   "sidebar.view.grouping": "קיבוץ לפי",

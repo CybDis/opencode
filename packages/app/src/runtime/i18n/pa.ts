@@ -1244,7 +1244,6 @@ export const dict = {
   "settings.experimental.sidebarOrganize.list": "اک فہرست",
   "settings.experimental.sidebarOrganize.customize": "اپنی مرضی دا بناؤ",
   "sidebar.organize.openTab": "ٹیب کھولو",
-  "sidebar.organize.showMore": "ہور وکھاؤ",
   "sidebar.view.sessions": "سیشن",
   "sidebar.view.options": "ویکھن دے اختیارات",
   "sidebar.view.grouping": "گروپ کرو",

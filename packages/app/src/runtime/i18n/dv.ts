@@ -1276,7 +1276,6 @@ export const dict = {
   "settings.experimental.sidebarOrganize.list": "އެއް ލިސްޓް",
   "settings.experimental.sidebarOrganize.customize": "ކަސްޓަމައިޒް",
   "sidebar.organize.openTab": "ހުޅުވާފައިވާ ޓެބް",
-  "sidebar.organize.showMore": "އިތުރަށް ދައްކާ",
   "sidebar.view.sessions": "ސެޝަންތައް",
   "sidebar.view.options": "ވިއު އޮޕްޝަންތައް",
   "sidebar.view.grouping": "ގްރޫޕްކުރާ ގޮތް",

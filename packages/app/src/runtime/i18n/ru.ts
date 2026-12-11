@@ -1349,7 +1349,6 @@ export const dict = {
   "settings.experimental.sidebarOrganize.list": "Один список",
   "settings.experimental.sidebarOrganize.customize": "Настроить",
   "sidebar.organize.openTab": "Открыть вкладку",
-  "sidebar.organize.showMore": "Показать больше",
   "sidebar.view.sessions": "Сессии",
   "sidebar.view.options": "Параметры вида",
   "sidebar.view.grouping": "Группировка",

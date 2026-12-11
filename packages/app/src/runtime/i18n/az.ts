@@ -1242,7 +1242,6 @@ export const dict = {
   "settings.experimental.sidebarOrganize.list": "Tək siyahı",
   "settings.experimental.sidebarOrganize.customize": "Fərdiləşdir",
   "sidebar.organize.openTab": "Açıq tab",
-  "sidebar.organize.showMore": "Daha çox göstər",
   "sidebar.view.sessions": "Sessiyalar",
   "sidebar.view.options": "Görünüş seçimləri",
   "sidebar.view.grouping": "Qruplaşdır",

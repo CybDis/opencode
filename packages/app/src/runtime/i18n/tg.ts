@@ -1252,7 +1252,6 @@ export const dict = {
   "settings.experimental.sidebarOrganize.list": "Як рӯйхат",
   "settings.experimental.sidebarOrganize.customize": "Танзим кардан",
   "sidebar.organize.openTab": "Кушодани варақа",
-  "sidebar.organize.showMore": "Бештар нишон диҳед",
   "sidebar.view.sessions": "Сессияҳо",
   "sidebar.view.options": "Имконоти намоиш",
   "sidebar.view.grouping": "Гурӯҳбандӣ аз рӯи",

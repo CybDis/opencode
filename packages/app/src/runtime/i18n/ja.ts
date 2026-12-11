@@ -1248,7 +1248,6 @@ export const dict = {
   "settings.experimental.sidebarOrganize.list": "単一リスト",
   "settings.experimental.sidebarOrganize.customize": "カスタマイズ",
   "sidebar.organize.openTab": "開いているタブ",
-  "sidebar.organize.showMore": "さらに表示",
   "sidebar.view.sessions": "セッション",
   "sidebar.view.options": "表示オプション",
   "sidebar.view.grouping": "グループ化",

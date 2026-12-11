@@ -1236,7 +1236,6 @@ export const dict = {
   "settings.experimental.sidebarOrganize.list": "Yksi luettelo",
   "settings.experimental.sidebarOrganize.customize": "Mukauta",
   "sidebar.organize.openTab": "Avaa välilehti",
-  "sidebar.organize.showMore": "Näytä lisää",
   "sidebar.view.sessions": "Istunnot",
   "sidebar.view.options": "Näkymän asetukset",
   "sidebar.view.grouping": "Ryhmittele",

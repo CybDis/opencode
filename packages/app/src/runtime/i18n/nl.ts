@@ -1252,7 +1252,6 @@ export const dict = {
   "settings.experimental.sidebarOrganize.list": "Eén lijst",
   "settings.experimental.sidebarOrganize.customize": "Aanpassen",
   "sidebar.organize.openTab": "Open tabblad",
-  "sidebar.organize.showMore": "Meer tonen",
   "sidebar.view.sessions": "Sessies",
   "sidebar.view.options": "Weergaveopties",
   "sidebar.view.grouping": "Groeperen op",

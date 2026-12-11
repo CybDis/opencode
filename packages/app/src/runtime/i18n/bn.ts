@@ -1239,7 +1239,6 @@ export const dict = {
   "settings.experimental.sidebarOrganize.list": "একটি তালিকা",
   "settings.experimental.sidebarOrganize.customize": "কাস্টমাইজ করুন",
   "sidebar.organize.openTab": "ট্যাব খুলুন",
-  "sidebar.organize.showMore": "আরও দেখান",
   "sidebar.view.sessions": "সেশন",
   "sidebar.view.options": "দৃশ্যের বিকল্প",
   "sidebar.view.grouping": "গোষ্ঠীবদ্ধ করুন",

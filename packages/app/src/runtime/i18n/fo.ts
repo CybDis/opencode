@@ -1231,7 +1231,6 @@ export const dict = {
   "settings.experimental.sidebarOrganize.list": "Ein listi",
   "settings.experimental.sidebarOrganize.customize": "Tillaga",
   "sidebar.organize.openTab": "Opin flipi",
-  "sidebar.organize.showMore": "Vís meira",
   "sidebar.view.sessions": "Setur",
   "sidebar.view.options": "Vísingarmøguleikar",
   "sidebar.view.grouping": "Bólka eftir",

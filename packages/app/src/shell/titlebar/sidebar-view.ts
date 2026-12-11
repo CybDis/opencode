@@ -30,6 +30,8 @@ export type SidebarRow = {
   active: boolean
   /** The row key of the parent session, for subagent rows. */
   parentKey: string | undefined
+  /** An archived session whose tab is still open. */
+  archived: boolean
   status: SidebarStatus
   updated: number
   created: number
@@ -106,6 +108,8 @@ function keptRows<R extends SidebarRow>(rows: readonly R[], state: SidebarViewSt
 }
 
 function isVisible(row: SidebarRow, state: SidebarViewState) {
+  if (row.archived) return false
+
   if (row.parentKey !== undefined && !state.show.subagents) return false
 
   if (!row.open && row.parentKey === undefined && !state.show.recent) return false

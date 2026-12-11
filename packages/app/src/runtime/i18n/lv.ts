@@ -1267,7 +1267,6 @@ export const dict = {
   "settings.experimental.sidebarOrganize.list": "Viens saraksts",
   "settings.experimental.sidebarOrganize.customize": "Pielāgot",
   "sidebar.organize.openTab": "Atvērt cilni",
-  "sidebar.organize.showMore": "Rādīt vairāk",
   "sidebar.view.sessions": "Sesijas",
   "sidebar.view.options": "Skata opcijas",
   "sidebar.view.grouping": "Grupēt pēc",

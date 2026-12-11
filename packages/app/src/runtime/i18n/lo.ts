@@ -1219,7 +1219,6 @@ export const dict = {
   "settings.experimental.sidebarOrganize.list": "ລາຍການດຽວ",
   "settings.experimental.sidebarOrganize.customize": "ປັບແຕ່ງ",
   "sidebar.organize.openTab": "ແຖບທີ່ເປີດ",
-  "sidebar.organize.showMore": "ສະແດງເພີ່ມເຕີມ",
   "sidebar.view.sessions": "ເຊດຊັນ",
   "sidebar.view.options": "ຕົວເລືອກມຸມມອງ",
   "sidebar.view.grouping": "ຈັດກຸ່ມຕາມ",

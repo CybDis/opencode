@@ -1266,7 +1266,6 @@ export const dict = {
   "settings.experimental.sidebarOrganize.list": "Μία λίστα",
   "settings.experimental.sidebarOrganize.customize": "Προσαρμογή",
   "sidebar.organize.openTab": "Ανοιχτή καρτέλα",
-  "sidebar.organize.showMore": "Εμφάνιση περισσότερων",
   "sidebar.view.sessions": "Συνεδρίες",
   "sidebar.view.options": "Επιλογές προβολής",
   "sidebar.view.grouping": "Ομαδοποίηση κατά",

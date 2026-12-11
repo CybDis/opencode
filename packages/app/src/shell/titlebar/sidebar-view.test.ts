@@ -8,6 +8,7 @@ function row(overrides: Partial<SidebarRow> & { key: string }): SidebarRow {
     open: true,
     active: false,
     parentKey: undefined,
+    archived: false,
     status: "idle",
     updated: 0,
     created: 0,
@@ -56,6 +57,20 @@ describe("sidebarView", () => {
     ]
 
     expect(keys(rows, state({ ordering: "attention" }))).toEqual(["input", "unread-new", "unread-old", "idle"])
+  })
+
+  test("hides archived open tabs and their subagents but keeps the active one, and leaves them out of the open count", () => {
+    const rows = [
+      row({ key: "live", order: 0 }),
+      row({ key: "archived", archived: true, order: 1 }),
+      row({ key: "archived-child", open: false, parentKey: "archived" }),
+      row({ key: "archived-active", archived: true, active: true, order: 2 }),
+    ]
+
+    const view = sidebarView(rows, state({ collapsed: { "project:p1": true }, grouping: "project" }))
+    expect(view.groups.map((group) => [group.open, group.rows.map((item) => item.key)])).toEqual([
+      [2, ["live", "archived-active"]],
+    ])
   })
 
   test("merges a project across servers in project grouping and splits it per server", () => {

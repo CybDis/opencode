@@ -1235,7 +1235,6 @@ export const dict = {
   "settings.experimental.sidebarOrganize.list": "Մեկ ցուցակ",
   "settings.experimental.sidebarOrganize.customize": "Անհատականացնել",
   "sidebar.organize.openTab": "Բաց ներդիր",
-  "sidebar.organize.showMore": "Ցույց տալ ավելին",
   "sidebar.view.sessions": "Նիստեր",
   "sidebar.view.options": "Դիտման ընտրանքներ",
   "sidebar.view.grouping": "Խմբավորել ըստ",

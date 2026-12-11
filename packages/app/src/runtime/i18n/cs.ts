@@ -1277,7 +1277,6 @@ export const dict = {
   "settings.experimental.sidebarOrganize.list": "Jeden seznam",
   "settings.experimental.sidebarOrganize.customize": "Přizpůsobit",
   "sidebar.organize.openTab": "Otevřít kartu",
-  "sidebar.organize.showMore": "Zobrazit více",
   "sidebar.view.sessions": "Relace",
   "sidebar.view.options": "Možnosti zobrazení",
   "sidebar.view.grouping": "Seskupit podle",

@@ -1242,7 +1242,6 @@ export const dict = {
   "settings.experimental.sidebarOrganize.list": "單一清單",
   "settings.experimental.sidebarOrganize.customize": "自訂",
   "sidebar.organize.openTab": "開啟的分頁",
-  "sidebar.organize.showMore": "顯示更多",
   "sidebar.view.sessions": "工作階段",
   "sidebar.view.options": "檢視選項",
   "sidebar.view.grouping": "分組依據",

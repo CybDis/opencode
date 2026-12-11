@@ -1281,7 +1281,6 @@ export const dict = {
   "settings.experimental.sidebarOrganize.list": "En seznam",
   "settings.experimental.sidebarOrganize.customize": "Prilagodi",
   "sidebar.organize.openTab": "Odpri zavihek",
-  "sidebar.organize.showMore": "Pokaži več",
   "sidebar.view.sessions": "Seje",
   "sidebar.view.options": "Možnosti pogleda",
   "sidebar.view.grouping": "Združi po",

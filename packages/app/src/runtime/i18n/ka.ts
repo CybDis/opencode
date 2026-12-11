@@ -1238,7 +1238,6 @@ export const dict = {
   "settings.experimental.sidebarOrganize.list": "ერთი სია",
   "settings.experimental.sidebarOrganize.customize": "მორგება",
   "sidebar.organize.openTab": "ჩანართის გახსნა",
-  "sidebar.organize.showMore": "მეტის ჩვენება",
   "sidebar.view.sessions": "სესიები",
   "sidebar.view.options": "ხედის პარამეტრები",
   "sidebar.view.grouping": "დაჯგუფება",

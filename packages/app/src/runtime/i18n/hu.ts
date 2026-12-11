@@ -1240,7 +1240,6 @@ export const dict = {
   "settings.experimental.sidebarOrganize.list": "Egy lista",
   "settings.experimental.sidebarOrganize.customize": "Testreszabás",
   "sidebar.organize.openTab": "Megnyitott lap",
-  "sidebar.organize.showMore": "Több megjelenítése",
   "sidebar.view.sessions": "Munkamenetek",
   "sidebar.view.options": "Nézetbeállítások",
   "sidebar.view.grouping": "Csoportosítás",

@@ -1240,7 +1240,6 @@ export const dict = {
   "settings.experimental.sidebarOrganize.list": "Satu senarai",
   "settings.experimental.sidebarOrganize.customize": "Sesuaikan",
   "sidebar.organize.openTab": "Buka tab",
-  "sidebar.organize.showMore": "Tunjukkan lagi",
   "sidebar.view.sessions": "Sesi",
   "sidebar.view.options": "Pilihan paparan",
   "sidebar.view.grouping": "Kumpulkan mengikut",

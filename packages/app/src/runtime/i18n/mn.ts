@@ -1247,7 +1247,6 @@ export const dict = {
   "settings.experimental.sidebarOrganize.list": "Нэг жагсаалт",
   "settings.experimental.sidebarOrganize.customize": "Өөрчлөх",
   "sidebar.organize.openTab": "Нээлттэй таб",
-  "sidebar.organize.showMore": "Илүүг харуулах",
   "sidebar.view.sessions": "Сессүүд",
   "sidebar.view.options": "Харагдацын сонголтууд",
   "sidebar.view.grouping": "Бүлэглэх",

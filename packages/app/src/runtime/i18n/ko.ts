@@ -1233,7 +1233,6 @@ export const dict = {
   "settings.experimental.sidebarOrganize.list": "단일 목록",
   "settings.experimental.sidebarOrganize.customize": "커스텀",
   "sidebar.organize.openTab": "열린 탭",
-  "sidebar.organize.showMore": "더 보기",
   "sidebar.view.sessions": "세션",
   "sidebar.view.options": "보기 옵션",
   "sidebar.view.grouping": "그룹화 기준",

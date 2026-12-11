@@ -1241,7 +1241,6 @@ export const dict = {
   "settings.experimental.sidebarOrganize.list": "Një listë",
   "settings.experimental.sidebarOrganize.customize": "Personalizo",
   "sidebar.organize.openTab": "Skedë e hapur",
-  "sidebar.organize.showMore": "Shfaq më shumë",
   "sidebar.view.sessions": "Sesionet",
   "sidebar.view.options": "Opsionet e pamjes",
   "sidebar.view.grouping": "Grupo sipas",

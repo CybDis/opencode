@@ -1262,7 +1262,6 @@ export const dict = {
   "settings.experimental.sidebarOrganize.list": "ཐོ་ཡིག་གཅིག",
   "settings.experimental.sidebarOrganize.customize": "སྲོལ་སྒྲིག",
   "sidebar.organize.openTab": "མཆོང་ལྡེ་ཁ་ཕྱེ།",
-  "sidebar.organize.showMore": "མང་སུ་སྟོན།",
   "sidebar.view.sessions": "ལཱ་ཡུན་ཚུ།",
   "sidebar.view.options": "མཐོང་སྣང་གདམ་ཁ་ཚུ།",
   "sidebar.view.grouping": "སྡེ་ཚན་བཟོ་ཐངས།",

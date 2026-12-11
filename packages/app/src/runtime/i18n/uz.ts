@@ -1250,7 +1250,6 @@ export const dict = {
   "settings.experimental.sidebarOrganize.list": "Yagona ro‘yxat",
   "settings.experimental.sidebarOrganize.customize": "Moslash",
   "sidebar.organize.openTab": "Ochiq varaq",
-  "sidebar.organize.showMore": "Ko‘proq ko‘rsatish",
   "sidebar.view.sessions": "Sessiyalar",
   "sidebar.view.options": "Ko‘rinish parametrlari",
   "sidebar.view.grouping": "Guruhlash",

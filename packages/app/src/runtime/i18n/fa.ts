@@ -1231,7 +1231,6 @@ export const dict = {
   "settings.experimental.sidebarOrganize.list": "یک فهرست",
   "settings.experimental.sidebarOrganize.customize": "سفارشی‌سازی",
   "sidebar.organize.openTab": "باز کردن برگه",
-  "sidebar.organize.showMore": "نمایش بیشتر",
   "sidebar.view.sessions": "جلسه‌ها",
   "sidebar.view.options": "گزینه‌های نما",
   "sidebar.view.grouping": "گروه‌بندی بر اساس",
