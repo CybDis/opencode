@@ -370,6 +370,40 @@ describe("SessionModelRequest HTTP hooks", () => {
       expect(content).toEqual([sent("made"), sent("plain")])
     }).pipe(Effect.provideService(SessionModelTransport.Service, transport)),
   )
+  it.effect("removes metadata when message hooks drop providerMetadata", () =>
+    Effect.gen(function* () {
+      const hooks = yield* PluginHooks.Service
+      const edits = [
+        (messages: Array<SessionRequestMessage>) =>
+          editReasoning(messages, (part) => {
+            const { providerMetadata: _, ...rest } = part
+            return rest
+          }),
+        (messages: Array<SessionRequestMessage>) => {
+          const [reasoning] = messages[0]?.content ?? []
+          if (reasoning) delete (reasoning as { providerMetadata?: unknown }).providerMetadata
+          return messages
+        },
+      ]
+      let edit = edits[0]!
+      yield* hooks.register("session", "context", (event) =>
+        Effect.sync(() => {
+          event.messages = edit(event.messages)
+        }),
+      )
+      const requests = yield* SessionModelRequest.Service.pipe(Effect.provide(SessionModelRequest.layer))
+      const content = yield* Effect.forEach(edits, (next) => {
+        edit = next
+        return requests
+          .primary({ session, agent: Agent.ID.make("build"), model, system: [], messages: transcript })
+          .pipe(Effect.map((prepared) => prepared.request.messages[0]?.content))
+      })
+
+      const stripped = [ReasoningPart.make("Think"), TextPart.make("Answer")]
+      expect(content).toEqual([stripped, stripped])
+    }).pipe(Effect.provideService(SessionModelTransport.Service, transport)),
+  )
+
   it.effect("keeps metadata on parts spread into AI constructors", () =>
     Effect.gen(function* () {
       const hooks = yield* PluginHooks.Service
