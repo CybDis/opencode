@@ -17,7 +17,7 @@ workspace = true
 all-features = true
 
 [features]
-default = ["rustls-ring", "openai-compatible", "opencode"]
+default = ["rustls-ring", "openai-compatible", "opencode", "embedding", "decision"]
 
 # Transport & TLS
 reqwest-transport = ["dep:reqwest"]
@@ -31,9 +31,16 @@ rustls-ring = [
 native-tls = ["reqwest-transport", "reqwest/native-tls"]
 websocket = []
 
+# Modalities
+decision = []
+embedding = []
+experimental = []
+
 # Protocols & Providers (parallel PRs add one feature per provider/protocol)
+baseten = ["openai-compatible", "decision"]
 openai-compatible = []
 opencode = ["openai-compatible"]
+typesafe-ai = ["decision"]
 
 [dependencies]
 base64.workspace = true
@@ -50,3 +57,6 @@ serde_json.workspace = true
 thiserror.workspace = true
 tokio.workspace = true
 url.workspace = true
+
+[dev-dependencies]
+opencode-ai-replay = { path = "../opencode-ai-replay", default-features = false }
