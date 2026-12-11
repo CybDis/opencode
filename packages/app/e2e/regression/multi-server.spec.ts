@@ -307,7 +307,9 @@ test("adding a new server sets its own inbox cutoff so its older sessions do not
   await expect(settings).toHaveCount(0)
 
   // Working and Needs attention sessions from the new server appear, while its older settled and archived ones do not.
-  const needs = inbox.getByRole("group", { name: "Needs attention", exact: true }).locator('[data-slot="sidebar-inbox-item"]')
+  const needs = inbox
+    .getByRole("group", { name: "Needs attention", exact: true })
+    .locator('[data-slot="sidebar-inbox-item"]')
   const recent = inbox.getByRole("group", { name: "Recent", exact: true }).locator('[data-slot="sidebar-inbox-item"]')
   const shelf = inbox.locator('[data-slot="sidebar-inbox-working"] [data-slot="sidebar-inbox-item"]')
 
@@ -828,6 +830,47 @@ test("customized sidebar project groups keep their order and move by dragging th
   await page.reload()
   await expectSessionTitle(page, first.title)
   await expect(groups).toHaveText([/gamma/, /alpha/])
+})
+
+test("a project in use without sessions keeps its group in the customized sidebar and folds", async ({ page }) => {
+  const directoryC = "C:/server-c"
+
+  const first = session({ id: "ses_empty_a", directory: directoryA, title: "Has a session" })
+
+  const projectA = project({ id: "proj_empty_a", directory: directoryA, name: "alpha" })
+
+  const projectC = project({ id: "proj_empty_c", directory: directoryC, name: "gamma" })
+
+  await mockServers(page, {
+    [SERVER]: {
+      directory: directoryA,
+      project: projectA,
+      projects: [projectA, projectC],
+      provider: { all: [], connected: [], default: {} },
+      sessions: [first],
+      pageMessages: () => ({ items: [] }),
+    },
+  })
+  await seed(page, {
+    tabs: [first.id],
+    usedProjects: { local: [projectA.id, projectC.id] },
+    settings: { appearance: { tabLayout: "vertical" }, general: { sidebarOrganize: "customize" } },
+  })
+  await page.goto(sessionHref(first.id))
+  await expectSessionTitle(page, first.title)
+
+  const sidebar = page.locator('[data-slot="vertical-tabs"]')
+
+  const gamma = sidebar.locator("[data-sidebar-group]", { hasText: "gamma" })
+
+  const empty = sidebar.locator('[data-slot="sidebar-group-empty"]')
+
+  await expect(gamma).toBeVisible()
+  await expect(empty).toHaveText(["No sessions yet"])
+
+  await gamma.locator("button[aria-expanded]:not([aria-haspopup])").click()
+  await expect(gamma).toHaveAttribute("data-collapsed", "")
+  await expect(empty).toHaveCount(0)
 })
 
 test("deleting a session's tab in the customized sidebar removes it from the list too", async ({ page }) => {

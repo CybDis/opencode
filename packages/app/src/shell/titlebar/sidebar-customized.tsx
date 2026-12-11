@@ -80,7 +80,7 @@ type Row = SidebarRow & {
   project: Project | undefined
 }
 
-type SectionFooter = { type: "group" | "row"; key: string }
+type SectionFooter = { type: "group" | "row" | "empty"; key: string }
 
 type SectionPlan = {
   key: string
@@ -544,6 +544,10 @@ function CustomizedSidebarView(props: {
         },
       ]
 
+    // An open project with nothing to show says so, so opening and closing it always shows a change.
+    if (group.kind === "project" && group.rows.length === 0)
+      return [{ key: group.key, tabs: [], header, hideAvatars, footer: { type: "empty", key: group.key } }]
+
     return (segments().get(group.key) ?? [{ key: group.key, tabs: [], rows: [] }]).map((item, index) => ({
       key: item.key,
       tabs: item.tabs,
@@ -594,6 +598,13 @@ function CustomizedSidebarView(props: {
         footer:
           plan.footer?.type === "group" ? (
             <SegmentFooter segmentKey={plan.footer.key} />
+          ) : plan.footer?.type === "empty" ? (
+            <div
+              data-slot="sidebar-group-empty"
+              class="flex h-7 shrink-0 items-center ps-8 pe-2 text-[13px] leading-[var(--line-height-compact)] font-medium text-v2-text-text-faint select-none"
+            >
+              {language.t("navigation.empty.title")}
+            </div>
           ) : plan.footer ? (
             <SessionRowItem rowKey={plan.footer.key} flat />
           ) : undefined,
