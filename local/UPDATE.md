@@ -91,9 +91,17 @@ local/build.sh
 ```
 
 It downloads the official `opencode-darwin-arm64.zip` for the checkout's version from the GitHub release, verifies
-SHA256SUMS, the GitHub digest and the upstream signing team, builds the prod-channel app ad-hoc signed without the
-updater feed, and prints the app path (`packages/desktop/dist/mac-arm64/OpenCode.app` in the worktree).
-It must end with `OK:`. Same app id and data directory as the installed app, so the user's sessions and settings carry over.
+SHA256SUMS, the GitHub digest and the upstream signing team, builds the prod-channel app without the updater feed,
+signs it with the user's certificate "Apple Development: apple@miedl.email (7KVZWRHAU5)" (no hardened runtime, no
+notarization), and prints the app path (`packages/desktop/dist/mac-arm64/OpenCode.app` in the worktree).
+It must end with `OK:`. Same app id and data directory as the installed app, so the user's sessions and settings carry over;
+the same certificate keeps the designated requirement stable, so the keychain item "OpenCode Safe Storage" stays readable.
+
+Signing needs the certificate's private key. If macOS asks for it (a keychain dialog), `codesign` waits; `build.sh`
+gives up after 60 s with "codesign waited … on …". In an unattended run (05:00) nobody can answer: do not retry, stop
+and report in German that the user must run `local/build.sh` once by hand and click "Immer erlauben" in the dialog,
+after which unattended builds sign without asking. A missing certificate fails at once with "signing identity not
+found"; report it the same way. Never fall back to ad-hoc signing: it would bring back the keychain password prompt.
 
 ## 5. Report
 
