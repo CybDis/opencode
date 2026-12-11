@@ -129,6 +129,10 @@ pub type CustomStreamFn = Arc<dyn Fn(Request) -> Result<EventStream> + Send + Sy
 pub(crate) enum ApiImpl {
     Language(Arc<dyn LanguageProtocol>),
     CustomLanguage(CustomStreamFn),
+    #[cfg(feature = "speech")]
+    Speech(Arc<dyn crate::media::speech::SpeechProtocol>),
+    #[cfg(feature = "transcription")]
+    Transcription(Arc<dyn crate::media::transcription::TranscriptionProtocol>),
 }
 
 /// Host-bound overrides attached to an [`Api`] via [`Api::with`].
@@ -179,6 +183,34 @@ impl Api {
             kind: ApiKind::Language,
             overrides: ApiOverrides::default(),
             implementation: ApiImpl::CustomLanguage(Arc::new(stream)),
+        }
+    }
+
+    /// Construct a speech API backed by a [`SpeechProtocol`](crate::media::speech::SpeechProtocol).
+    #[cfg(feature = "speech")]
+    pub fn speech(
+        name: impl Into<String>,
+        protocol: Arc<dyn crate::media::speech::SpeechProtocol>,
+    ) -> Self {
+        Self {
+            name: name.into(),
+            kind: ApiKind::Speech,
+            overrides: ApiOverrides::default(),
+            implementation: ApiImpl::Speech(protocol),
+        }
+    }
+
+    /// Construct a transcription API backed by a [`TranscriptionProtocol`](crate::media::transcription::TranscriptionProtocol).
+    #[cfg(feature = "transcription")]
+    pub fn transcription(
+        name: impl Into<String>,
+        protocol: Arc<dyn crate::media::transcription::TranscriptionProtocol>,
+    ) -> Self {
+        Self {
+            name: name.into(),
+            kind: ApiKind::Transcription,
+            overrides: ApiOverrides::default(),
+            implementation: ApiImpl::Transcription(protocol),
         }
     }
 

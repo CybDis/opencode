@@ -40,6 +40,24 @@ pub struct VideoMeter {
     pub seconds: Option<f64>,
 }
 
+/// Input/output modality meter pair (`Usage.image`, `Usage.audio`, `Usage.video`).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct MeterFlow<T> {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub input: Option<T>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub output: Option<T>,
+}
+
+/// Experimental provider-reported usage units (character-metered TTS, plan credits).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct ExperimentalUsage {
+    #[serde(rename = "inputCharacters", skip_serializing_if = "Option::is_none")]
+    pub input_characters: Option<u64>,
+    #[serde(rename = "planCredits", skip_serializing_if = "Option::is_none")]
+    pub plan_credits: Option<f64>,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum UsageCostSource {
@@ -87,6 +105,14 @@ pub struct Usage {
     pub total_tokens: Option<u64>,
     #[serde(rename = "webSearches", skip_serializing_if = "Option::is_none")]
     pub web_searches: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub image: Option<MeterFlow<ImageMeter>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub audio: Option<MeterFlow<AudioMeter>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub video: Option<MeterFlow<VideoMeter>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub experimental: Option<ExperimentalUsage>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cost: Option<UsageCost>,
     #[serde(skip_serializing_if = "Option::is_none")]

@@ -1411,6 +1411,8 @@ fn tool_file_to_media(uri: Option<&str>, data: Option<&str>, mime: &str) -> Resu
                 media_type: mime.to_owned(),
                 source: parsed.source,
                 expires_at: None,
+                info: None,
+                native: None,
             });
         }
         return Ok(MediaAsset::url(u, mime));
@@ -2986,6 +2988,7 @@ fn map_usage(value: &Value, metadata_key: &str, frame: Option<&Value>) -> Option
         web_searches,
         cost,
         native: Some(native),
+        ..Usage::default()
     })
 }
 
@@ -3024,6 +3027,10 @@ fn merge_usage(left: Option<Usage>, right: Option<Usage>, metadata_key: &str) ->
         reasoning_tokens,
         total_tokens,
         web_searches: r.web_searches.or(l.web_searches),
+        image: r.image.or(l.image),
+        audio: r.audio.or(l.audio),
+        video: r.video.or(l.video),
+        experimental: r.experimental.or(l.experimental),
         cost: r.cost.or(l.cost),
         native: Some(native),
     })

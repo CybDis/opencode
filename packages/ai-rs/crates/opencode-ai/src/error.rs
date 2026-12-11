@@ -265,6 +265,8 @@ pub enum AiErrorReason {
     #[error("{message}")]
     Incomplete {
         message: String,
+        body: Option<String>,
+        http: Option<HttpContext>,
         finish: FinishDetails,
     },
     /// A structured-output response could not be extracted or decoded.
@@ -280,6 +282,8 @@ pub enum AiErrorReason {
         message: String,
         state: JobIncompleteState,
         job_id: String,
+        body: Option<String>,
+        http: Option<HttpContext>,
     },
 }
 
@@ -333,12 +337,12 @@ impl AiErrorReason {
             | Self::Provider { http, .. }
             | Self::InvalidOutput { http, .. }
             | Self::Timeout { http, .. }
-            | Self::Network { http, .. } => http.as_ref(),
+            | Self::Network { http, .. }
+            | Self::Incomplete { http, .. }
+            | Self::JobIncomplete { http, .. } => http.as_ref(),
             Self::Unsupported { .. }
             | Self::ProviderConfiguration { .. }
-            | Self::Incomplete { .. }
-            | Self::StructuredOutput { .. }
-            | Self::JobIncomplete { .. } => None,
+            | Self::StructuredOutput { .. } => None,
         }
     }
 
@@ -357,11 +361,10 @@ impl AiErrorReason {
             | Self::InvalidOutput { body, .. }
             | Self::Timeout { body, .. }
             | Self::Network { body, .. }
-            | Self::StructuredOutput { body, .. } => body.as_deref(),
-            Self::Unsupported { .. }
-            | Self::ProviderConfiguration { .. }
-            | Self::Incomplete { .. }
-            | Self::JobIncomplete { .. } => None,
+            | Self::Incomplete { body, .. }
+            | Self::StructuredOutput { body, .. }
+            | Self::JobIncomplete { body, .. } => body.as_deref(),
+            Self::Unsupported { .. } | Self::ProviderConfiguration { .. } => None,
         }
     }
 
@@ -510,6 +513,61 @@ impl AiError {
             provider: None,
             route: None,
         })
+    }
+
+    pub fn unsupported_for(
+        operation: impl Into<String>,
+        provider: impl Into<String>,
+        route: impl Into<String>,
+        message: impl Into<String>,
+    ) -> Self {
+        Self::new(AiErrorReason::Unsupported {
+            message: message.into(),
+            operation: operation.into(),
+            provider: Some(provider.into()),
+            route: Some(route.into()),
+        })
+    }
+
+    pub fn incomplete_stream(message: impl Into<String>) -> Self {
+        Self::new(AiErrorReason::Provider {
+            message: message.into(),
+            body: None,
+            http: None,
+            code: None,
+            problem: ProviderProblem::IncompleteStream,
+            retry_after_ms: None,
+        })
+    }
+
+    /// Attach an [`HttpContext`] to this error's reason if it has an `http` slot that is currently `None`.
+    pub fn with_http_if_missing(mut self, context: HttpContext) -> Self {
+        let slot = match &mut self.0.reason {
+            AiErrorReason::RateLimit { http, .. }
+            | AiErrorReason::QuotaExceeded { http, .. }
+            | AiErrorReason::ContextOverflow { http, .. }
+            | AiErrorReason::PayloadTooLarge { http, .. }
+            | AiErrorReason::MediaLimit { http, .. }
+            | AiErrorReason::InvalidReasoning { http, .. }
+            | AiErrorReason::InvalidRequest { http, .. }
+            | AiErrorReason::Authentication { http, .. }
+            | AiErrorReason::ContentFilter { http, .. }
+            | AiErrorReason::Provider { http, .. }
+            | AiErrorReason::InvalidOutput { http, .. }
+            | AiErrorReason::Timeout { http, .. }
+            | AiErrorReason::Network { http, .. }
+            | AiErrorReason::Incomplete { http, .. }
+            | AiErrorReason::JobIncomplete { http, .. } => Some(http),
+            AiErrorReason::Unsupported { .. }
+            | AiErrorReason::ProviderConfiguration { .. }
+            | AiErrorReason::StructuredOutput { .. } => None,
+        };
+        if let Some(http) = slot
+            && http.is_none()
+        {
+            *http = Some(context);
+        }
+        self
     }
 
     pub fn message(&self) -> &str {

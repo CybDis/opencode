@@ -211,6 +211,37 @@ pub struct ExecutedResponse {
     pub body: TimedBodyStream,
 }
 
+impl ExecutedResponse {
+    pub fn http_context(&self) -> HttpContext {
+        HttpContext {
+            url: self.url.clone(),
+            status: self.status,
+            headers: self.headers.clone(),
+        }
+    }
+
+    pub fn header(&self, name: &str) -> Option<&str> {
+        self.headers
+            .get(&name.to_ascii_lowercase())
+            .map(String::as_str)
+    }
+
+    /// Consume the entire checked response body into bytes.
+    pub async fn bytes(mut self) -> Result<Bytes> {
+        let mut buf = Vec::new();
+        while let Some(chunk) = self.body.next().await {
+            buf.extend_from_slice(&chunk?);
+        }
+        Ok(Bytes::from(buf))
+    }
+
+    /// Consume the entire checked response body as UTF-8 text.
+    pub async fn text(self) -> Result<String> {
+        let bytes = self.bytes().await?;
+        Ok(String::from_utf8_lossy(&bytes).into_owned())
+    }
+}
+
 impl std::fmt::Debug for ExecutedResponse {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("ExecutedResponse")

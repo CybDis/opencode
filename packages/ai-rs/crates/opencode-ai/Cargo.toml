@@ -17,7 +17,22 @@ workspace = true
 all-features = true
 
 [features]
-default = ["rustls-ring", "anthropic", "anthropic-compatible", "openai-compatible", "opencode"]
+default = [
+  "rustls-ring",
+  "speech",
+  "transcription",
+  "anthropic",
+  "anthropic-compatible",
+  "assemblyai",
+  "cartesia",
+  "deepgram",
+  "elevenlabs",
+  "google",
+  "google-vertex",
+  "openai",
+  "openai-compatible",
+  "opencode",
+]
 
 # Transport & TLS
 reqwest-transport = ["dep:reqwest"]
@@ -31,9 +46,20 @@ rustls-ring = [
 native-tls = ["reqwest-transport", "reqwest/native-tls"]
 websocket = []
 
+# Modalities
+speech = []
+transcription = []
+
 # Protocols & Providers (parallel PRs add one feature per provider/protocol)
 anthropic = []
 anthropic-compatible = []
+assemblyai = ["transcription"]
+cartesia = ["speech"]
+deepgram = ["speech", "transcription"]
+elevenlabs = ["speech", "transcription"]
+google = []
+google-vertex = ["google"]
+openai = []
 openai-compatible = []
 opencode = ["anthropic", "openai-compatible"]
 

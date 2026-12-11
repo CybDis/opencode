@@ -1,5 +1,7 @@
 //! OpenCode Zen / Go inference provider (`opencode::provider()`).
 
+#[cfg(feature = "transcription")]
+use crate::protocols::openai_transcription;
 use crate::protocols::{anthropic_messages, openai_chat};
 use crate::provider::{AuthSource, Provider};
 
@@ -11,7 +13,7 @@ pub const DEFAULT_MESSAGES_BASE_URL: &str = "https://opencode.ai/inference/anthr
 /// Parallel PRs register additional OpenCode APIs (`responses`, `generate-content`,
 /// `interactions`) onto this provider.
 pub fn provider() -> Provider {
-    Provider::builder("opencode")
+    let pb = Provider::builder("opencode")
         .auth(AuthSource::bearer_env(["OPENCODE_API_KEY"]))
         .api(openai_chat::api().with(|o| {
             o.base_url = Some(DEFAULT_CHAT_BASE_URL.to_owned());
@@ -20,7 +22,12 @@ pub fn provider() -> Provider {
             o.base_url = Some(DEFAULT_MESSAGES_BASE_URL.to_owned());
             o.auth = Some(AuthSource::header_env("x-api-key", ["OPENCODE_API_KEY"]));
             o.metadata_key = Some("anthropic".to_owned());
-        }))
-        .build()
-        .expect("opencode provider definition is valid")
+        }));
+
+    #[cfg(feature = "transcription")]
+    let pb = pb.api(openai_transcription::api().with(|o| {
+        o.base_url = Some(DEFAULT_CHAT_BASE_URL.to_owned());
+    }));
+
+    pb.build().expect("opencode provider definition is valid")
 }
