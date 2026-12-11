@@ -635,3 +635,12 @@
 [data-shortcut-hints] [data-titlebar-tab][data-disclosure] [data-slot="project-avatar-slot"] {
   visibility: visible;
 }
+
+/* A collapsed group header's chevron points along the reading direction, as a collapsed session row's does. */
+[data-sidebar-group][data-collapsed] [data-slot="group-disclosure"] > * {
+  transform: rotate(-90deg);
+}
+
+[data-sidebar-group][data-collapsed] [data-slot="group-disclosure"]:dir(rtl) > * {
+  transform: rotate(90deg);
+}
