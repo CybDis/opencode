@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Replaces /Applications/OpenCode.app with a local build, only while that app is not running.
-#   install.sh <build.app>   stage a verified build
-#   install.sh               install the staged build if possible (run by the LaunchAgent every 10 s)
+#   opencode_install <build.app>   stage a verified build
+#   opencode_install               install the staged build if possible (run by the LaunchAgent every 10 s)
 # The replaced app is kept as previous.app for rollback.
 setopt err_exit
 target=/Applications/OpenCode.app

@@ -117,7 +117,7 @@ On abort, report what was done, where it stopped and why, and send the notificat
 Only after the tests passed and `local/build.sh` ended with `OK:`, stage the build:
 
 ```
-/Users/stefan/dev/OpenCode/local/install.sh <worktree>/packages/desktop/dist/mac-arm64/OpenCode.app
+/Users/stefan/dev/OpenCode/local/opencode_install <worktree>/packages/desktop/dist/mac-arm64/OpenCode.app
 ```
 
 A LaunchAgent replaces /Applications/OpenCode.app once the user quits OpenCode. Say so in the report ("⌘Q und neu öffnen"), without paths.
