@@ -35,6 +35,8 @@ import {
   type LanguageEvent,
 } from "@/runtime/i18n/machine"
 
+type ActivityCounts = { subagents: number; scripts?: number; images?: number; videos?: number; shells: number }
+
 export type Locale = DesktopNativeLocale
 
 export type Direction = "ltr" | "rtl"
@@ -351,14 +353,16 @@ export const { use: useLanguage, provider: LanguageProvider } = createSimpleCont
       pluralForm(key, pluralCategory(intl(), count), { ...params, count })
 
     // "2 subagents · 1 script · 1 shell", or one group alone, as the iOS app's background-work capsule reads.
-    const activityGroups = (counts: { subagents: number; scripts?: number; shells: number }) =>
+    const activityGroups = (counts: ActivityCounts) =>
       [
         counts.subagents ? plural("session.activity.subagents", counts.subagents) : undefined,
         counts.scripts ? plural("session.activity.scripts", counts.scripts) : undefined,
+        counts.images ? plural("session.activity.images", counts.images) : undefined,
+        counts.videos ? plural("session.activity.videos", counts.videos) : undefined,
         counts.shells ? plural("session.activity.shells", counts.shells) : undefined,
       ].filter((group) => group !== undefined)
 
-    const activitySummary = (counts: { subagents: number; scripts?: number; shells: number }) =>
+    const activitySummary = (counts: ActivityCounts) =>
       activityGroups(counts).reduceRight(
         (rest, group) => (rest ? t("session.activity.summary", { subagents: group, shells: rest }) : group),
         "",
@@ -380,10 +384,7 @@ export const { use: useLanguage, provider: LanguageProvider } = createSimpleCont
       return richTemplateParts(current[key] ?? key, params)
     }
 
-    const activitySummaryRich = (
-      counts: { subagents: number; scripts?: number; shells: number },
-      render: (label: string) => JSX.Element,
-    ): JSX.Element =>
+    const activitySummaryRich = (counts: ActivityCounts, render: (label: string) => JSX.Element): JSX.Element =>
       activityGroups(counts).reduceRight<JSX.Element | undefined>(
         (rest, group) =>
           rest ? rich("session.activity.summary", { subagents: render(group), shells: rest }) : render(group),

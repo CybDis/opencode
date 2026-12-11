@@ -363,6 +363,14 @@ describe("createSessionBackground", () => {
         jobs: () => [
           { kind: "codemode", id: "cm_script", sessionID: "root", status: "running", time: { started: 11 } },
           { kind: "codemode", id: "cm_other", sessionID: "other", status: "running", time: { started: 11 } },
+          {
+            kind: "video",
+            id: "vid_press",
+            sessionID: "root",
+            status: "running",
+            time: { started: 12 },
+            path: "/out/press.mp4",
+          },
           // A shell call that timed out left its command running, which gives the shell a job.
           {
             kind: "shell",
@@ -377,14 +385,13 @@ describe("createSessionBackground", () => {
       })
 
       expect(background.scripts()).toEqual([])
+      expect(background.media()).toEqual([{ id: "vid_press", type: "video", label: "press.mp4", started: 12 }])
       expect(background.tasks().map((task) => task.id)).toEqual(["left", "serve"])
 
       setStore("messages", [
         assistant("current", [tool("script-part", "execute", { jobID: "cm_script" }, { code: "await build()" })]),
       ])
-      expect(background.scripts()).toEqual([
-        { id: "cm_script", type: "script", label: "await build()", started: 11 },
-      ])
+      expect(background.scripts()).toEqual([{ id: "cm_script", type: "script", label: "await build()", started: 11 }])
       dispose()
     })
   })

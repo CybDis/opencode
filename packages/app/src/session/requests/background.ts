@@ -6,6 +6,7 @@ import type {
   SessionMessageInfo,
   ShellInfo,
 } from "@opencode/client/promise"
+import { getFilename } from "@opencode/util/path"
 import { Option, Schema } from "effect"
 import { createMemo, mapArray } from "solid-js"
 
@@ -25,6 +26,8 @@ type Subagent = {
 type Task = Subagent | { id: string; type: "shell"; label: string; started: number }
 
 type Script = { id: string; type: "script"; label: string; started: number }
+
+type Media = { id: string; type: "image" | "video"; label: string; started: number }
 
 // The turn's foreground work. A script blocks along with the shells it is running.
 export type BlockingTask = {
@@ -241,7 +244,20 @@ export function createSessionBackground(input: {
     })
   })
 
-  return { blocking, tasks, scripts }
+  // The session's own image and video generations. Their call ends at once, so only the job shows they still run.
+  const media = createMemo((): Media[] => {
+    const id = input.sessionID()
+
+    if (!id) return []
+
+    return oldestFirst(input.jobs?.() ?? [], (job) => job.time.started).flatMap((job) => {
+      if ((job.kind !== "image" && job.kind !== "video") || job.status !== "running" || job.sessionID !== id) return []
+
+      return [{ id: job.id, type: job.kind, label: getFilename(job.path), started: job.time.started }]
+    })
+  })
+
+  return { blocking, tasks, scripts, media }
 }
 
 type SubagentCall = { label: string | undefined; agent: string | undefined; started: number }

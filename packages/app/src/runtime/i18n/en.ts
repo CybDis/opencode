@@ -851,6 +851,8 @@ export const dict = {
   "session.running.stop.subagent": "Interrupt subagent",
   "session.running.stop.shell": "Kill shell command",
   "session.running.stop.script": "Cancel script",
+  "session.running.stop.image": "Stop image",
+  "session.running.stop.video": "Stop video",
 
   "session.files.selectToOpen": "Select a file to open",
 
@@ -862,6 +864,10 @@ export const dict = {
   "session.activity.shells.other": "{{count}} shells",
   "session.activity.scripts.one": "{{count}} script",
   "session.activity.scripts.other": "{{count}} scripts",
+  "session.activity.images.one": "{{count}} image",
+  "session.activity.images.other": "{{count}} images",
+  "session.activity.videos.one": "{{count}} video",
+  "session.activity.videos.other": "{{count}} videos",
   "session.activity.shell.back": "Back to background work",
   "session.activity.shell.stop": "Stop",
   "session.activity.shell.stopping": "Stopping…",
