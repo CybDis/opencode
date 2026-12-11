@@ -225,4 +225,24 @@ describe("project-avatar-state", () => {
     expect(rootRequests.permission?.id).toBe("perm_root")
     expect(state.env.listCalls()).toBe(0)
   })
+
+  // Sidebar rows pass `root` for every session, subagents included; one running subagent spun all its siblings.
+  test("a subagent runs only while it is busy itself, not while a sibling is", () => {
+    const env = createRoot((dispose) => {
+      restores.push(dispose)
+
+      const env = createTestCtx()
+
+      env.data.session.remember(sessionInfo("root"))
+      env.data.session.remember(sessionInfo("busy", { parentID: "root" }))
+      env.data.session.remember(sessionInfo("quiet", { parentID: "root" }))
+      env.data.session.setStatus("busy", "running")
+
+      return env
+    })
+
+    const status = (id: string) => sessionStatus(env.ctx, id, { root: true, autoApprove: false })
+
+    expect([status("root"), status("busy"), status("quiet")]).toEqual(["running", "running", "idle"])
+  })
 })

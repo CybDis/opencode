@@ -107,9 +107,10 @@ function attention(ctx: SessionRequestCtx, sessionId: string, autoApprove: boole
   return !!requests.permission || !!requests.form
 }
 
-// A root runs while any session in its family is busy.
+// A root runs while any session in its family is busy. `family` resolves to the root's family, so a subagent counts
+// only itself even when its caller passes `root`: otherwise every sibling showed the spinner of the one that runs.
 function running(data: ServerData, sessionId: string, root: boolean) {
-  if (!root) return sessionBusy(data, sessionId)
+  if (!root || data.session.get(sessionId)?.parentID) return sessionBusy(data, sessionId)
 
   if (sessionBusy(data, sessionId)) return true
 
