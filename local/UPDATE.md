@@ -111,3 +111,7 @@ osascript -e 'display notification "Update vX.Y.Z: <Ergebnis in einem Satz>" wit
 ```
 
 On abort, report what was done, where it stopped and why, and send the notification with "abgebrochen".
+
+## Start
+
+The user installs and starts the newest build with `opencode-app` (local/start.sh) after quitting OpenCode. Name that command in the report, not the worktree path. Never run it yourself.
