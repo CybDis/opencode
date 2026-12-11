@@ -168,7 +168,7 @@ function keptRows<R extends SidebarRow>(rows: readonly R[], state: SidebarViewSt
   const byKey = new Map(visible.map((row) => [row.key, row]))
 
   const attached = (row: R): boolean => {
-    if (row.active || row.parentKey === undefined) return true
+    if (row.active || row.open || row.parentKey === undefined) return true
     const parent = byKey.get(row.parentKey)
 
     return parent !== undefined && attached(parent)

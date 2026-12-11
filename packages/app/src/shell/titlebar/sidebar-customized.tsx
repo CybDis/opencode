@@ -268,7 +268,9 @@ function CustomizedSidebarView(props: {
         project,
         open: true,
         active: isActive(tab.server, tab.sessionId),
-        parentKey: undefined,
+        // A previewed or kept subagent stays under its parent instead of reading as a session of its own.
+        parentKey:
+          view.show.subagents && session?.parentID ? sessionRowKey(tab.server, session.parentID) : undefined,
         archived: session?.time.archived !== undefined,
         status: status(ctx, session),
         updated: session ? activity(session) : 0,
