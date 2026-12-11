@@ -772,6 +772,64 @@ test("the customized sidebar's Archived filter shows archived sessions to open a
   await expect(row).toHaveCount(0)
 })
 
+test("customized sidebar project groups keep their order and move by dragging their header", async ({ page }) => {
+  const directoryC = "C:/server-c"
+
+  const first = session({ id: "ses_order_a", directory: directoryA, title: "Order A" })
+
+  const second = session({ id: "ses_order_c", directory: directoryC, title: "Order C" })
+
+  const projectA = project({ id: "proj_order_a", directory: directoryA, name: "alpha" })
+
+  const projectC = project({ id: "proj_order_c", directory: directoryC, name: "gamma" })
+
+  await mockServers(page, {
+    [SERVER]: {
+      directory: directoryA,
+      project: projectA,
+      projects: [projectA, projectC],
+      provider: { all: [], connected: [], default: {} },
+      sessions: [first, second],
+      pageMessages: () => ({ items: [] }),
+    },
+  })
+  await seed(page, {
+    tabs: [first.id, second.id],
+    settings: { appearance: { tabLayout: "vertical" }, general: { sidebarOrganize: "customize" } },
+  })
+  await page.goto(sessionHref(first.id))
+  await expectSessionTitle(page, first.title)
+
+  const sidebar = page.locator('[data-slot="vertical-tabs"]')
+
+  const groups = sidebar.locator("[data-sidebar-group]")
+
+  await expect(groups).toHaveText([/alpha/, /gamma/])
+
+  // A real pointer drag: gamma's header onto alpha's lands gamma above it.
+  const from = await groups.nth(1).boundingBox()
+  const to = await groups.nth(0).boundingBox()
+
+  if (!from || !to) throw new Error("project headers are not laid out")
+  await page.mouse.move(from.x + 60, from.y + from.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(from.x + 60, to.y + to.height / 2, { steps: 12 })
+  await expect(sidebar.locator('[data-slot="sidebar-group-drop-line"]')).toHaveCount(1)
+  await page.mouse.up()
+  await expect(groups).toHaveText([/gamma/, /alpha/])
+
+  // A drag is not a click: the moved group stays open, and a click on its header still folds it.
+  await expect(groups.first().locator("button[aria-expanded]:not([aria-haspopup])")).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  )
+
+  // The order survives a reload.
+  await page.reload()
+  await expectSessionTitle(page, first.title)
+  await expect(groups).toHaveText([/gamma/, /alpha/])
+})
+
 test("deleting a session's tab in the customized sidebar removes it from the list too", async ({ page }) => {
   const first = session({ id: "ses_delete_first", directory: directoryA, title: "Delete me" })
 

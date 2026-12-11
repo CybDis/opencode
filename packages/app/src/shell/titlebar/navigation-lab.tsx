@@ -113,6 +113,7 @@ export function NavigationLab(props: { preset: Preset; width: number }) {
     ordering: "manual",
     show: { recent: true, subagents: false, serverLabels: true },
     collapsed: props.preset === "collapsed" ? { [`project:${projects[0].id}`]: true } : {},
+    projectOrder: [],
   }
 
   const storage = createMemoryStorage()

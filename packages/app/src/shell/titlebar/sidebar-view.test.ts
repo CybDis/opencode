@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { sidebarView, type SidebarRow, type SidebarViewState } from "./sidebar-view"
+import { moveProject, sidebarView, withNewProjects, type SidebarRow, type SidebarViewState } from "./sidebar-view"
 
 function row(overrides: Partial<SidebarRow> & { key: string }): SidebarRow {
   return {
@@ -24,6 +24,7 @@ function state(overrides: Partial<SidebarViewState> = {}): SidebarViewState {
     show: { recent: true, subagents: true, serverLabels: false },
     filters: { status: [], server: [], project: [] },
     collapsed: {},
+    projectOrder: [],
     ...overrides,
   }
 }
@@ -71,6 +72,56 @@ describe("sidebarView", () => {
     expect(view.groups.map((group) => [group.open, group.rows.map((item) => item.key)])).toEqual([
       [2, ["live", "archived-active"]],
     ])
+  })
+
+  describe("project order", () => {
+    const rows = [
+      row({ key: "p2-new", projectID: "p2", open: false, updated: 9 }),
+      row({ key: "none", projectID: undefined, open: false, updated: 8 }),
+      row({ key: "p1-old", projectID: "p1", open: false, updated: 1 }),
+      row({ key: "p3", projectID: "p3", open: false, updated: 5 }),
+    ]
+
+    const groupIDs = (input: SidebarViewState) => sidebarView(rows, input).groups.map((group) => group.id)
+
+    test("follows the saved order, not the sessions' sort, with new projects first and Other last", () => {
+      expect(groupIDs(state({ grouping: "project", ordering: "updated", projectOrder: ["p1", "p2"] }))).toEqual([
+        "p3",
+        "p1",
+        "p2",
+        "other",
+      ])
+    })
+
+    test("orders the projects within each server the same way", () => {
+      const nested = sidebarView(
+        [
+          ...rows,
+          row({ key: "b-p2", server: "b", projectID: "p2" }),
+          row({ key: "b-p1", server: "b", projectID: "p1" }),
+        ],
+        state({ grouping: "server-project", ordering: "updated", projectOrder: ["p3", "p1", "p2"] }),
+      ).groups
+
+      expect(Object.fromEntries(nested.map((group) => [group.id, group.children?.map((child) => child.id)]))).toEqual({
+        a: ["p3", "p1", "p2", "other"],
+        b: ["p1", "p2"],
+      })
+    })
+
+    test("adds the projects shown but not saved yet in front, keeping the rest", () => {
+      expect(withNewProjects(["p1", "gone"], ["p2", "p1", "p3"])).toEqual(["p2", "p3", "p1", "gone"])
+      const order = ["p1", "gone"]
+      expect(withNewProjects(order, ["p1"])).toBe(order)
+    })
+
+    test("moves a project among one scope's projects and keeps hidden ones in place", () => {
+      const order = ["a", "hidden", "b", "c"]
+
+      expect(moveProject(order, ["a", "b", "c"], "c", "a")).toEqual(["c", "hidden", "a", "b"])
+      expect(moveProject(order, ["a", "b", "c"], "a", undefined)).toEqual(["b", "hidden", "c", "a"])
+      expect(moveProject(order, ["a", "b"], "b", "missing")).toBe(order)
+    })
   })
 
   describe("the Archived status filter", () => {

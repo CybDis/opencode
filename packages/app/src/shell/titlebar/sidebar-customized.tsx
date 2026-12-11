@@ -28,11 +28,14 @@ import { SessionAgeProvider } from "./session-age"
 import { archivedSessionsQuery } from "./inbox-model"
 import { mergeRootSessionIndex } from "@/runtime/server/session-index"
 import { SidebarViewMenu } from "./sidebar-view-menu"
+import { useDragDropMonitor, useDragOperation, useDraggable, useDroppable } from "@dnd-kit/solid"
 import {
   SIDEBAR_GROUPINGS,
   SIDEBAR_ORDERINGS,
+  moveProject,
   sessionCollapseKey,
   sidebarView,
+  withNewProjects,
   type SidebarFilterKind,
   type SidebarFilters,
   type SidebarGroup,
@@ -51,6 +54,7 @@ const ViewState = Persistence.struct({
     serverLabels: Schema.Boolean,
   }),
   collapsed: Persistence.record(Schema.Boolean),
+  projectOrder: Persistence.array(Schema.String),
 })
 
 const DEFAULT_VIEW: typeof ViewState.Type = {
@@ -58,6 +62,7 @@ const DEFAULT_VIEW: typeof ViewState.Type = {
   ordering: "manual",
   show: { recent: true, subagents: false, serverLabels: true },
   collapsed: {},
+  projectOrder: [],
 }
 
 /** Customize's saved Show subagents choice, for New navigation's first-enable seeding. */
@@ -148,7 +153,7 @@ function CustomizedSidebarView(props: {
 
   createSidebarActivityListener()
 
-  const [view, setView] = persisted(Persist.global("sidebar.view"), ViewState, DEFAULT_VIEW)
+  const [view, setView, , viewReady] = persisted(Persist.global("sidebar.view"), ViewState, DEFAULT_VIEW)
 
   // Filters narrow the list for this window only; they reset on reload.
   const [local, setLocal] = createStore<{ filters: SidebarFilters }>({
@@ -194,6 +199,7 @@ function CustomizedSidebarView(props: {
     show: view.show,
     filters: local.filters,
     collapsed: view.collapsed,
+    projectOrder: view.projectOrder,
   })
 
   // Status is the one per-row read that walks the whole session store, so only work it out when it changes the view.
@@ -333,6 +339,24 @@ function CustomizedSidebarView(props: {
   const groups = createMemo(() => result().groups.flatMap((group) => [group, ...(group.children ?? [])]))
 
   const visibleRows = () => groups().flatMap((group) => group.rows)
+
+  // Every connected server has listed its projects and sessions, so a project missing from the saved order is new
+  // rather than late. Before that, unsaved projects show first in their current order, which saving then keeps.
+  const loaded = () =>
+    viewReady() &&
+    connected().length > 0 &&
+    connected().every(
+      (conn, index) => !!ctxOf(ServerConnection.key(conn))?.sync.project.ready() && !!recentQueries[index]?.isSuccess,
+    )
+
+  // A project shown for the first time joins the saved order in front; projects not shown keep their place.
+  createEffect(() => {
+    if (!loaded()) return
+    const shown = visibleRows().flatMap((row) => (!row.archived && row.projectID ? [row.projectID] : []))
+    const next = withNewProjects(view.projectOrder, shown)
+
+    if (next !== view.projectOrder) setView("projectOrder", [...next])
+  })
 
   // A project that spans servers takes its name and icon from the current server's copy when there is one.
   const projectLabels = createMemo(() => {
@@ -506,7 +530,8 @@ function CustomizedSidebarView(props: {
       (plan): TabStripSection => ({
         key: plan.key,
         tabs: plan.tabs,
-        header: plan.header ? <GroupHeader groupKey={plan.header} /> : undefined,
+        // Built where the strip renders it, so a project header can join the strip's drag and drop.
+        header: plan.header ? headerOf(plan.header) : undefined,
         hideAvatars: plan.hideAvatars,
         footer:
           plan.footer?.type === "group" ? (
@@ -572,8 +597,112 @@ function CustomizedSidebarView(props: {
     return <Show when={groupByKey().get(headerProps.groupKey)}>{(group) => <GroupHeaderView group={group()} />}</Show>
   }
 
+  // A declaration, since the sections memo above runs before this line.
+  function headerOf(groupKey: string) {
+    return () => <GroupHeader groupKey={groupKey} />
+  }
+
+  // The project groups a header can move among, by group key: all of them, or one server's under Server → Project.
+  // Other stays last and moves with none.
+  const projectScopes = createMemo(() => {
+    const scopes =
+      grouping() === "server-project" ? result().groups.map((group) => group.children ?? []) : [result().groups]
+
+    return new Map(
+      scopes.flatMap((list) => {
+        const movable = list.filter((group) => group.kind === "project" && group.id !== "other")
+        const ids = movable.map((group) => group.id)
+
+        return movable.map((group) => [group.key, ids] as const)
+      }),
+    )
+  })
+
+  // Moves a project group to where another stands in its scope: after it when moving down, before it when moving up.
+  const moveGroup = (groupKey: string, targetKey: string) => {
+    const scope = projectScopes().get(groupKey)
+
+    const source = groupByKey().get(groupKey)?.id
+
+    const target = groupByKey().get(targetKey)?.id
+
+    if (!scope || !source || !target || source === target || !scope.includes(target)) return
+    const from = scope.indexOf(source)
+    const to = scope.indexOf(target)
+    const rest = scope.filter((id) => id !== source)
+    const before = from < to ? rest[rest.indexOf(target) + 1] : target
+    setView("projectOrder", [...moveProject(view.projectOrder, scope, source, before)])
+  }
+
+  const moveGroupBy = (groupKey: string, step: -1 | 1) => {
+    const scope = projectScopes().get(groupKey)
+
+    const id = groupByKey().get(groupKey)?.id
+
+    if (!scope || !id) return
+    const neighbour = scope[scope.indexOf(id) + step]
+
+    const target = [...projectScopes().keys()].find(
+      (key) => groupByKey().get(key)?.id === neighbour && projectScopes().get(key) === scope,
+    )
+
+    if (target) moveGroup(groupKey, target)
+  }
+
   function GroupHeaderView(headerProps: { group: SidebarGroup<Row> }) {
     const group = () => headerProps.group
+
+    const dragID = () => `sidebar-group:${group().key}`
+
+    // Headers drag among the headers of their own scope only; tabs and other scopes neither take nor give drops.
+    const dragType = () => `sidebar-groups:${group().server ?? ""}`
+
+    const scope = () => projectScopes().get(group().key)
+
+    const draggable = useDraggable({
+      get id() {
+        return dragID()
+      },
+      get type() {
+        return dragType()
+      },
+      get disabled() {
+        return !scope()
+      },
+    })
+
+    const droppable = useDroppable({
+      get id() {
+        return dragID()
+      },
+      get accept() {
+        return dragType()
+      },
+      get disabled() {
+        return !scope() || draggable.isDragSource()
+      },
+    })
+
+    const operation = useDragOperation()
+
+    // The line shows where the dragged project lands: below this header when it comes from above, otherwise above it.
+    const dropEdge = () => {
+      if (!droppable.isDropTarget()) return
+      const source = String(operation.source()?.id ?? "").slice("sidebar-group:".length)
+      const order = scope() ?? []
+
+      return order.indexOf(groupByKey().get(source)?.id ?? "") < order.indexOf(group().id) ? "end" : "start"
+    }
+
+    useDragDropMonitor({
+      onDragEnd(event) {
+        const source = String(event.operation.source?.id ?? "")
+        const target = String(event.operation.target?.id ?? "")
+
+        if (event.canceled || source !== dragID() || !target.startsWith("sidebar-group:")) return
+        moveGroup(group().key, target.slice("sidebar-group:".length))
+      },
+    })
 
     const section = () => !!group().children
 
@@ -637,8 +766,13 @@ function CustomizedSidebarView(props: {
 
     return (
       <div
+        ref={(element) => {
+          draggable.ref(element)
+          droppable.ref(element)
+        }}
         data-slot="sidebar-project-row"
-        class="group/sidebar-group relative flex min-w-0 shrink-0 items-center rounded-[6px] pe-1"
+        data-dragging={draggable.isDragSource() ? "" : undefined}
+        class="group/sidebar-group relative flex min-w-0 shrink-0 items-center rounded-[6px] pe-1 data-[dragging]:z-20"
         classList={{
           "h-7 hover:bg-v2-overlay-simple-overlay-hover has-[:focus-visible]:bg-v2-overlay-simple-overlay-hover has-[[data-expanded]]:bg-v2-overlay-simple-overlay-hover":
             !section(),
@@ -647,6 +781,16 @@ function CustomizedSidebarView(props: {
         data-sidebar-group={group().key}
         data-collapsed={group().collapsed ? "" : undefined}
       >
+        <Show when={dropEdge()}>
+          {(edge) => (
+            <span
+              aria-hidden="true"
+              data-slot="sidebar-group-drop-line"
+              class="pointer-events-none absolute inset-x-1 h-0.5 rounded-full bg-v2-border-border-focus"
+              classList={{ "-top-px": edge() === "start", "-bottom-px": edge() === "end" }}
+            />
+          )}
+        </Show>
         <button
           type="button"
           class="flex h-full min-w-0 flex-1 cursor-default items-center gap-2 rounded-[6px] bg-transparent px-2 text-start leading-[var(--line-height-compact)] focus-visible:outline-none"
@@ -696,6 +840,18 @@ function CustomizedSidebarView(props: {
             <Menu.Portal>
               <Menu.Content>
                 <Menu.Item onSelect={editProject}>{language.t("dialog.project.edit.title")}</Menu.Item>
+                <Show when={scope()}>
+                  {(order) => (
+                    <>
+                      <Menu.Item disabled={order()[0] === group().id} onSelect={() => moveGroupBy(group().key, -1)}>
+                        {language.t("sidebar.recent.moveUp")}
+                      </Menu.Item>
+                      <Menu.Item disabled={order().at(-1) === group().id} onSelect={() => moveGroupBy(group().key, 1)}>
+                        {language.t("sidebar.recent.moveDown")}
+                      </Menu.Item>
+                    </>
+                  )}
+                </Show>
                 <Menu.Separator />
                 <Menu.Item onSelect={closeProject}>{language.t("common.close")}</Menu.Item>
               </Menu.Content>

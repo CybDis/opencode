@@ -13,6 +13,7 @@ import {
 import { createResizeObserver } from "@solid-primitives/resize-observer"
 import { Key } from "@solid-primitives/keyed"
 import { createStore } from "solid-js/store"
+import { Predicate } from "effect"
 import { DragDropProvider, PointerSensor } from "@dnd-kit/solid"
 import { isSortable, useSortable } from "@dnd-kit/solid/sortable"
 import { Accessibility, AutoScroller, Feedback, PointerActivationConstraints } from "@dnd-kit/dom"
@@ -620,7 +621,8 @@ export type TabStripSection = {
   key: string
   /** Open tabs shown in this section, in display order. */
   tabs: Tab[]
-  header?: JSX.Element
+  /** A function builds the header where the strip renders it, inside the strip's drag and drop context. */
+  header?: JSX.Element | (() => JSX.Element)
   footer?: JSX.Element
   /** The header already names the project, so session tabs leave out their project avatar. */
   hideAvatars?: boolean
@@ -934,7 +936,7 @@ export function TitlebarTabStrip(props: {
                         classList={{ "h-4 w-px": !vertical(), "mx-2 my-2 h-px": vertical() }}
                       />
                     </Show>
-                    {vertical() ? section().header : undefined}
+                    {vertical() ? headerOf(section()) : undefined}
                     <For each={section().tabs}>{(tab) => renderTab(tab, section())}</For>
                     {vertical() ? section().footer : undefined}
                   </>
@@ -973,7 +975,7 @@ export function TitlebarTabStrip(props: {
                       data-orientation={vertical() ? "vertical" : "horizontal"}
                       style={groupStyle()}
                     >
-                      {section().header}
+                      {headerOf(section())}
                       <Show when={section().tabs.length > 0}>
                         <div data-tab-group-items data-orientation={vertical() ? "vertical" : "horizontal"}>
                           <For each={section().tabs}>{(tab) => renderTab(tab, section())}</For>
@@ -1094,4 +1096,8 @@ export function TitlebarTabStrip(props: {
       </Show>
     </div>
   )
+}
+
+function headerOf(section: TabStripSection) {
+  return Predicate.isFunction(section.header) ? section.header() : section.header
 }

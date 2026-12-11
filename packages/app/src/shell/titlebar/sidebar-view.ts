@@ -22,6 +22,8 @@ export type SidebarViewState = {
   show: SidebarShow
   filters: SidebarFilters
   collapsed: Record<string, boolean>
+  /** Saved project order; a project not in it is new and goes first. Sort by applies within a group only. */
+  projectOrder: readonly string[]
 }
 
 export type SidebarRow = {
@@ -205,7 +207,7 @@ function buildGroups<R extends SidebarRow>(top: R[], withChildren: (row: R) => R
   }
 
   if (state.grouping === "project") {
-    return projectBuckets(top, "", undefined).map((bucket) => leaf(bucket, withChildren, collapsed))
+    return projectBuckets(top, "", undefined, state.projectOrder).map((bucket) => leaf(bucket, withChildren, collapsed))
   }
 
   const servers = [...Map.groupBy(top, (row) => row.server)]
@@ -218,7 +220,10 @@ function buildGroups<R extends SidebarRow>(top: R[], withChildren: (row: R) => R
 
   return servers.map(([server, rows]): SidebarGroup<R> => {
     const key = `server:${server}`
-    const nested = projectBuckets(rows, `${key}/`, server).map((bucket) => leaf(bucket, withChildren, collapsed))
+
+    const nested = projectBuckets(rows, `${key}/`, server, state.projectOrder).map((bucket) =>
+      leaf(bucket, withChildren, collapsed),
+    )
 
     return {
       key,
@@ -235,9 +240,23 @@ function buildGroups<R extends SidebarRow>(top: R[], withChildren: (row: R) => R
 }
 
 /** Project buckets in first-row order, with rows lacking a project in a trailing "other" bucket. */
-function projectBuckets<R extends SidebarRow>(rows: R[], prefix: string, server: string | undefined): Bucket<R>[] {
+/**
+ * Project buckets in the saved order, so a group keeps its place whatever its sessions do. Projects missing from it
+ * come first in the order their rows first appear; rows lacking a project go to a trailing "other" bucket.
+ */
+function projectBuckets<R extends SidebarRow>(
+  rows: R[],
+  prefix: string,
+  server: string | undefined,
+  order: readonly string[],
+): Bucket<R>[] {
+  const rank = new Map(order.map((id, index) => [id, index]))
+
+  const place = (projectID: string | undefined) =>
+    projectID === undefined ? Number.POSITIVE_INFINITY : (rank.get(projectID) ?? -1)
+
   return [...Map.groupBy(rows, (row) => row.projectID)]
-    .toSorted(([a], [b]) => Number(a === undefined) - Number(b === undefined))
+    .toSorted(([a], [b]) => place(a) - place(b))
     .map(([projectID, rows]) => {
       const id = projectID ?? "other"
 
@@ -260,4 +279,38 @@ function leaf<R extends SidebarRow>(
     spansServers: bucket.kind === "project" && new Set(rows.map((row) => row.server)).size > 1,
     children: undefined,
   }
+}
+
+/** The saved order with the projects shown but not yet in it put first, in the order they show. */
+export function withNewProjects(order: readonly string[], shown: readonly string[]) {
+  const known = new Set(order)
+  const added = [...new Set(shown)].filter((id) => !known.has(id))
+
+  return added.length === 0 ? order : [...added, ...order]
+}
+
+/**
+ * Moves `id` to where `before` stands (or to the end of `scope` when `before` is undefined) among the projects of
+ * one scope, leaving every other project, shown or not, where it was in the saved order.
+ */
+export function moveProject(
+  order: readonly string[],
+  scope: readonly string[],
+  id: string,
+  before: string | undefined,
+) {
+  const full = withNewProjects(order, scope)
+  const inScope = new Set(scope)
+  const next = scope.filter((item) => item !== id)
+  const at = before === undefined ? next.length : next.indexOf(before)
+
+  if (at === -1) return order
+  next.splice(at, 0, id)
+  const slots = full.flatMap((item, index) => (inScope.has(item) ? [index] : []))
+  const result = [...full]
+  slots.forEach((slot, index) => {
+    result[slot] = next[index] ?? result[slot]
+  })
+
+  return result
 }
