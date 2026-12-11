@@ -670,12 +670,18 @@ test("the customized sidebar shows each session's age, as the inbox does, and no
     time: { created: now - 3 * 86_400_000, updated: now - 52 * 60_000 },
   }
 
+  // A subagent that is not working shows its age like any other row.
+  const child = {
+    ...session({ id: "ses_age_child", directory: directoryA, title: "Age child", parentID: open.id }),
+    time: { created: now - 3600_000, updated: now - 5 * 60_000 },
+  }
+
   await mockServers(page, {
     [SERVER]: {
       directory: directoryA,
       project: project({ id: "proj_age", directory: directoryA }),
       provider: { all: [], connected: [], default: {} },
-      sessions: [open, recent],
+      sessions: [open, child, recent],
       pageMessages: () => ({ items: [] }),
     },
   })
@@ -690,8 +696,15 @@ test("the customized sidebar shows each session's age, as the inbox does, and no
 
   const age = sidebar.locator('[data-slot="session-age"]')
 
+  await page.getByRole("button", { name: "View options", exact: true }).click()
+  await page.getByRole("menuitem", { name: /^Show/ }).click()
+  await page.getByRole("menuitemcheckbox", { name: "Subagents", exact: true }).click()
+  await page.keyboard.press("Escape")
+  await page.keyboard.press("Escape")
+
   await expect(sidebar.getByRole("button", { name: new RegExp(`^${recent.title} `) })).toBeVisible()
-  await expect(age).toHaveText(["2h", "52m"])
+  await expect(sidebar.getByRole("button", { name: new RegExp(`^${child.title} `) })).toBeVisible()
+  await expect(age).toHaveText(["2h", "5m", "52m"])
   await expect(
     sidebar.locator(`[data-titlebar-tab-slot]:has(a[href*="draft_age"]) [data-slot="session-age"]`),
   ).toHaveCount(0)
