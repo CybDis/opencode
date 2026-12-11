@@ -1,6 +1,7 @@
 import { expect, type Page, type Request } from "@playwright/test"
 import type { SessionMessageInfo } from "@opencode/client/promise"
 import { base64Encode, checksum } from "@opencode/util/encode"
+import { Predicate } from "effect"
 
 // The mocked default server. Production builds connect to their own origin, so CI points this at the app.
 export const SERVER = `http://${process.env.PLAYWRIGHT_SERVER_HOST ?? "127.0.0.1"}:${process.env.PLAYWRIGHT_SERVER_PORT ?? "4096"}`
@@ -36,7 +37,8 @@ export async function expectPath(page: Page, href: string) {
 export type TabSeed =
   | string
   | { session: string; server?: string }
-  | { draft: string; directory: string; server?: string }
+  // `prompt` gives the draft text, so the app keeps it as a tab after the window moves away from it.
+  | { draft: string; directory: string; server?: string; prompt?: string }
 
 export type SeedInput = {
   servers?: (string | { url: string; name?: string })[]
@@ -113,6 +115,7 @@ function storageEntries(input: SeedInput): [string, string, boolean][] {
           ),
         }
       : {}),
+    ...Object.fromEntries((input.tabs ?? []).flatMap(draftPromptEntry)),
     ...(input.settings ? { "settings.v3": input.settings } : {}),
     ...(input.locale ? { "opencode.global.dat:language": { locale: input.locale } } : {}),
     ...(input.theme ? { "opencode-theme-id": input.theme.id, "opencode-color-scheme": input.theme.scheme } : {}),
@@ -124,6 +127,22 @@ function storageEntries(input: SeedInput): [string, string, boolean][] {
     typeof value === "string" ? value : JSON.stringify(value),
     !!value && typeof value === "object" && !Array.isArray(value),
   ])
+}
+
+// The app moves a draft prompt from this legacy localStorage key into its draft store on first read.
+function draftPromptEntry(tab: TabSeed): [string, unknown][] {
+  if (Predicate.isString(tab) || !("draft" in tab) || tab.prompt === undefined) return []
+  const head = (tab.draft.slice(0, 12) || "draft").replace(/[^a-zA-Z0-9._-]/g, "-")
+
+  return [
+    [
+      `opencode.draft.${head}.${checksum(tab.draft) ?? "0"}.dat:draft:prompt`,
+      {
+        prompt: [{ type: "text", content: tab.prompt, start: 0, end: tab.prompt.length }],
+        context: { items: [] },
+      },
+    ],
+  ]
 }
 
 function tabEntry(tab: TabSeed) {

@@ -166,11 +166,41 @@ test("recently closed fills remaining slots in Home order without open or duplic
   await expect(items).toHaveText(["OOther session 9"])
 })
 
+test("an empty draft closes once the window leaves it, and a draft with text stays", async ({ page }) => {
+  const directory = "C:/OpenCode/Tabs"
+
+  await mockWorkspace(page, {
+    name: "Tabs",
+    sessions: [a],
+    seed: {
+      tabs: [
+        a.id,
+        { draft: "draft_left_empty", directory },
+        { draft: "draft_shown_empty", directory },
+        { draft: "draft_typed", directory, prompt: "Keep this" },
+      ],
+    },
+  })
+
+  const draft = (id: string) => page.locator(`a[data-titlebar-tab-link][href="${draftHref(id)}"]`)
+
+  // Restored with the window: the empty draft it does not show closes, the one it shows stays.
+  await page.goto(draftHref("draft_shown_empty"))
+  await expect(draft("draft_typed")).toHaveCount(1)
+  await expect(draft("draft_left_empty")).toHaveCount(0)
+  await expect(draft("draft_shown_empty")).toHaveCount(1)
+
+  await page.locator(`a[data-titlebar-tab-link][href="${sessionHref(a.id)}"]`).click()
+  await expectPath(page, sessionHref(a.id))
+  await expect(draft("draft_shown_empty")).toHaveCount(0)
+  await expect(draft("draft_typed")).toHaveCount(1)
+})
+
 test("tab strip keeps draft tabs as wide as session tabs and navigates on mouse down", async ({ page }) => {
   const workspace = await mockWorkspace(page, {
     name: "Tabs",
     sessions: [a, b],
-    seed: { tabs: [a.id, { draft: "draft_tab_width", directory: "C:/OpenCode/Tabs" }, b.id] },
+    seed: { tabs: [a.id, { draft: "draft_tab_width", directory: "C:/OpenCode/Tabs", prompt: "Draft" }, b.id] },
   })
 
   await page.goto(sessionHref(a.id))
@@ -289,7 +319,7 @@ for (const [tabLayout, direction, label] of [
       name: "Tabs",
       sessions: [a, b, c],
       seed: {
-        tabs: [a.id, { draft: "draft_bulk_close", directory: "C:/OpenCode/Tabs" }, b.id, c.id],
+        tabs: [a.id, { draft: "draft_bulk_close", directory: "C:/OpenCode/Tabs", prompt: "Draft" }, b.id, c.id],
         settings: { appearance: { tabLayout } },
       },
     })
@@ -1096,7 +1126,7 @@ test("vertical tabs resize, scroll, show shortcut hints, and navigate", async ({
       },
       tabs: [
         a.id,
-        ...Array.from({ length: 24 }, (_, index) => ({ draft: `draft_vertical_${index}`, directory })),
+        ...Array.from({ length: 24 }, (_, index) => ({ draft: `draft_vertical_${index}`, directory, prompt: "Draft" })),
         b.id,
       ],
     },

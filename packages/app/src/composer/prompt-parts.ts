@@ -216,6 +216,13 @@ export function clonePrompt(prompt: Prompt): Prompt {
   )
 }
 
+/** Whether a composer holds anything to keep: non-blank text, any other part, or a context item. Its model does not count. */
+export function hasComposerContent(store: { prompt: Prompt; context: { items: readonly unknown[] } }) {
+  return (
+    store.context.items.length > 0 || store.prompt.some((part) => part.type !== "text" || part.content.trim() !== "")
+  )
+}
+
 export function promptLength(prompt: Prompt) {
   return prompt.reduce((length, part) => length + ("content" in part ? part.content.length : 0), 0)
 }

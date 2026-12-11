@@ -1,13 +1,13 @@
 import { Platform, usePlatform } from "@/runtime/platform/platform"
 import { messageSync, type AsyncStorage, type SyncStorage } from "@solid-primitives/storage"
 import { checksum } from "@opencode/util/encode"
-import { createSignal, onCleanup, untrack, type Accessor } from "solid-js"
+import { createMemo, createSignal, onCleanup, untrack, type Accessor } from "solid-js"
 import { createStore, type SetStoreFunction, type Store } from "solid-js/store"
 import { Option, Predicate, Schema } from "effect"
 import { pathKey } from "@/workspaces/path-key"
 import { ScopedKey, ServerScope } from "@/runtime/server/scope"
 import { persistStore } from "./persist"
-import { canWriteBackHydration } from "./persist-machine"
+import { canWriteBackHydration, isPersistKnown } from "./persist-machine"
 import { Persistence } from "./schema"
 import {
   canEvict,
@@ -23,7 +23,11 @@ type PersistedWithReady<T> = [
   Store<T>,
   SetStoreFunction<T>,
   InitType,
-  Accessor<boolean> & { promise: undefined | Promise<unknown> },
+  Accessor<boolean> & {
+    promise: undefined | Promise<unknown>
+    /** False until the store holds what storage holds; stays false after a failed load. Absent means unknown. */
+    known?: Accessor<boolean>
+  },
 ]
 
 type PersistTarget = {
@@ -702,6 +706,9 @@ export function persisted<S extends Schema.ConstraintCodec<object, unknown>>(
     store[0],
     persist.setStore,
     persist.init,
-    Object.assign(persist.ready, { promise: persist.init instanceof Promise ? persist.init : undefined }),
+    Object.assign(persist.ready, {
+      promise: persist.init instanceof Promise ? persist.init : undefined,
+      known: createMemo(() => isPersistKnown(persist.state())),
+    }),
   ]
 }

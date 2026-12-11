@@ -617,22 +617,25 @@ test("navigation replaces commands without retaining disposed owners", async ({ 
   await tabs.filter({ hasText: paletteSession.title }).click()
   await expect(page.getByRole("heading", { name: paletteSession.title, exact: true })).toBeVisible()
 
-  for (const count of [3, 4]) {
+  // An empty draft closes once the window leaves it, so each new session takes the place of the last.
+  for (const _ of [1, 2]) {
+    const before = page.url()
     await page.getByRole("button", { name: "New session", exact: true }).click()
-    await expect(tabs).toHaveCount(count)
+    await expect(page).not.toHaveURL(before)
+    await expect(tabs).toHaveCount(2)
     await expect(editor).toBeEditable()
   }
 
   await page.setViewportSize({ width: 600, height: 800 })
   await page.locator('[data-slot="mobile-tabs-trigger"]').click()
-  await expect(page.locator('[data-slot="mobile-tabs-drawer"] [data-titlebar-tab-link]')).toHaveCount(4)
+  await expect(page.locator('[data-slot="mobile-tabs-drawer"] [data-titlebar-tab-link]')).toHaveCount(2)
   await page.setViewportSize({ width: 1280, height: 800 })
-  await expect(page.locator('[data-slot="titlebar-tabs"] [data-titlebar-tab-link]')).toHaveCount(4)
+  await expect(page.locator('[data-slot="titlebar-tabs"] [data-titlebar-tab-link]')).toHaveCount(2)
   const active = new URL(page.url())
   const closing = page.locator(`[data-titlebar-tab-link][href="${active.pathname}${active.search}"]`)
   await expect(closing).toHaveCount(1)
   await page.keyboard.press("ControlOrMeta+w")
-  await expect(tabs).toHaveCount(3)
+  await expect(tabs).toHaveCount(1)
   await expect(closing).toHaveCount(0)
   await expect(tabs.filter({ hasText: paletteSession.title })).toHaveCount(1)
   await tabs.filter({ hasText: paletteSession.title }).click()

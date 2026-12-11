@@ -1,7 +1,7 @@
 import type { SessionInfo, SessionMessageUser } from "@opencode/client/promise"
 import type { ComposerSelection } from "@/composer/adapter"
 import { createSimpleContext } from "@opencode/ui/context"
-import { produce } from "solid-js/store"
+import { createStore, produce } from "solid-js/store"
 import { Persist, persisted, removePersisted, draftPersistedKeys } from "@/runtime/persistence/storage"
 import { ServerConnection, useServers } from "@/runtime/server/registry"
 import { usePluginServers } from "@/runtime/plugin/servers"
@@ -10,6 +10,7 @@ import {
   createMemo,
   createSignal,
   getOwner,
+  on,
   onCleanup,
   startTransition,
   untrack,
@@ -22,6 +23,7 @@ import { useSettings } from "@/settings/model"
 import { uuid } from "@opencode/util/uuid"
 import { SessionTabsRemovedDetail } from "@/shell/titlebar/session-events"
 import { sessionHref } from "@/shell/routes/session"
+import { settleLeftDrafts } from "./draft-cleanup"
 import { createTabMemory } from "./memory"
 import { createSessionPreview } from "./preview"
 import {
@@ -38,7 +40,7 @@ import {
   type ComposerState,
   type PromptModel,
 } from "@/composer/state"
-import { appendPrompt, promptLength } from "@/composer/prompt-parts"
+import { appendPrompt, hasComposerContent, promptLength } from "@/composer/prompt-parts"
 import { TabStorage } from "./schema"
 import { useCurrentRoute, type LayoutRoute } from "@/shell/state/layout"
 import {
@@ -484,6 +486,64 @@ export const { use: useTabs, provider: TabsProvider } = createSimpleContext({
       )
       disposeTab(tab)
     }
+
+    // Drafts the user navigated away from. Each closes once its composer is known to hold nothing; see draft-cleanup.ts.
+    const [leftDrafts, setLeftDrafts] = createStore<Record<string, true>>({})
+
+    createEffect(
+      on(currentRoute, (route, previous) => {
+        if (previous?.type !== "draft") return
+
+        if (route.type === "draft" && route.draftID === previous.draftID) return
+        setLeftDrafts(previous.draftID, true)
+      }),
+    )
+
+    // Drafts restored with the window count as left, except the one it shows or returns to.
+    createEffect(() => {
+      if (!ready() || !recentReady()) return
+      untrack(() => {
+        const route = currentRoute()
+
+        store.forEach((tab) => {
+          if (tab.type !== "draft" || tabKey(tab) === recentKey() || tabMatchesRoute(tab, route)) return
+          setLeftDrafts(tab.draftID, true)
+        })
+      })
+    })
+
+    createEffect(() => {
+      const route = currentRoute()
+
+      const result = settleLeftDrafts(
+        Object.keys(leftDrafts),
+        route.type === "draft" ? route.draftID : undefined,
+        (draftID) => {
+          const tab = store.find((item) => item.type === "draft" && item.draftID === draftID)
+
+          if (!tab) return "gone"
+          const composer = memory.ensure(tabKey(tab), "prompt", () => createDraftComposerState(draftID))
+
+          if (!composer.ready.known?.()) return "unknown"
+
+          return hasComposerContent(composer.store[0]()) ? "content" : "empty"
+        },
+      )
+
+      if (result.forget.length === 0) return
+      untrack(() => {
+        setLeftDrafts(
+          produce((drafts) => {
+            result.forget.forEach((draftID) => delete drafts[draftID])
+          }),
+        )
+        result.discard.forEach((draftID) => {
+          const index = store.findIndex((item) => item.type === "draft" && item.draftID === draftID)
+
+          if (index !== -1) removeTab(index)
+        })
+      })
+    })
 
     // A sidebar that lists sessions in its own order, rather than as tabs, picks where the route goes when the session
     // it shows is removed. It answers false to leave the choice to the tab order.

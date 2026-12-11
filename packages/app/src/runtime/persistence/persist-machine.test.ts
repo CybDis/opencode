@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test"
 import {
   canWriteBackHydration,
   createPersistStoreState,
+  isPersistKnown,
   isPersistReady,
   needsPersistFlush,
   transitionPersistStore,
@@ -141,14 +142,18 @@ describe("persist store machine", () => {
     expect(result.state).toBe(state)
   })
 
-  test("a failed load settles readiness with or without an edit", () => {
+  test("a failed load settles readiness with or without an edit, but leaves an unedited store unknown", () => {
     const failed = transitionPersistStore(loading(), { type: "init.failed" })
-    expect(failed.state).toEqual({ status: "clean", last: undefined })
+    expect(failed.state).toEqual({ status: "clean", last: undefined, failed: true })
     expect(isPersistReady(failed.state)).toBe(true)
+    // The store holds its initial value, not what storage holds, so nothing may treat it as stored content.
+    expect(isPersistKnown(failed.state)).toBe(false)
+    expect(isPersistKnown(transitionPersistStore(loading(), { type: "init.resolved", raw: null }).state)).toBe(true)
 
     const edit = replay(loading(), [{ type: "edited", baseline: zero }, { type: "init.failed" }])
     expect(edit.state).toEqual({ status: "dirty", last: undefined, remote: undefined, baseline: zero })
     expect(needsPersistFlush(edit.state)).toBe(true)
+    expect(isPersistKnown(edit.state)).toBe(true)
   })
 
   test("disposal saves a real edit once, never hydrates, and ignores every later event", () => {

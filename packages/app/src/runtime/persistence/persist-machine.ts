@@ -9,7 +9,8 @@ export type PersistStoreState =
       readonly status: "hydrating"
       readonly edit: { readonly baseline: string; readonly remote: string | undefined } | undefined
     }
-  | { readonly status: "clean"; readonly last: string | undefined }
+  /** `failed` marks a store whose load failed: it holds the initial value, not what storage holds. */
+  | { readonly status: "clean"; readonly last: string | undefined; readonly failed?: true }
   | {
       readonly status: "dirty"
       readonly last: string | undefined
@@ -72,7 +73,10 @@ export function transitionPersistStore(state: PersistStoreState, event: PersistS
       return dirty(event.raw || undefined, edit.remote, edit.baseline)
     }
 
-    if (event.type === "init.failed") return edit ? dirty(undefined, edit.remote, edit.baseline) : loaded(null)
+    if (event.type === "init.failed")
+      return edit
+        ? dirty(undefined, edit.remote, edit.baseline)
+        : { state: { status: "clean", last: undefined, failed: true }, effects: EMPTY_EFFECTS }
 
     if (event.type === "edited") {
       if (edit) return same
@@ -135,6 +139,11 @@ export function transitionPersistStore(state: PersistStoreState, event: PersistS
 /** True once the stored value has been applied or the load settled. */
 export function isPersistReady(state: PersistStoreState) {
   return state.status === "clean" || state.status === "dirty"
+}
+
+/** True once the store holds what storage holds, or an edit that replaces it; false after a failed load. */
+export function isPersistKnown(state: PersistStoreState) {
+  return isPersistReady(state) && !(state.status === "clean" && state.failed)
 }
 
 /** True when the store holds an edit that a flush must serialize. */
