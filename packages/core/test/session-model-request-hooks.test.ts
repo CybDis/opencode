@@ -335,6 +335,41 @@ describe("SessionModelRequest HTTP hooks", () => {
     }).pipe(Effect.provideService(SessionModelTransport.Service, transport)),
   )
 
+  it.effect("sends the providerMetadata hooks set on parts they build as native", () =>
+    Effect.gen(function* () {
+      const hooks = yield* PluginHooks.Service
+      const builds = [
+        // @ts-expect-error Plugins built against older types still pass `providerMetadata` to AI constructors.
+        () => ReasoningPart.make("Think", { providerMetadata: signed("made") }),
+        () => ({ type: "reasoning" as const, text: "Think", providerMetadata: signed("plain") }),
+      ]
+      let build = builds[0]!
+      yield* hooks.register("session", "context", (event) =>
+        Effect.sync(() => {
+          event.messages = editReasoning(event.messages, build)
+        }),
+      )
+      // A later plugin rebuilds the message from the parts it was given.
+      yield* hooks.register("session", "context", (event) =>
+        Effect.sync(() => {
+          event.messages = event.messages.map((message) =>
+            message.role === "assistant"
+              ? new AssistantMessage({ ...message, content: [...message.content] })
+              : message,
+          )
+        }),
+      )
+      const requests = yield* SessionModelRequest.Service.pipe(Effect.provide(SessionModelRequest.layer))
+      const content = yield* Effect.forEach(builds, (next) => {
+        build = next
+        return requests
+          .primary({ session, agent: Agent.ID.make("build"), model, system: [], messages: transcript })
+          .pipe(Effect.map((prepared) => prepared.request.messages[0]?.content))
+      })
+
+      expect(content).toEqual([sent("made"), sent("plain")])
+    }).pipe(Effect.provideService(SessionModelTransport.Service, transport)),
+  )
   it.effect("offers WebSocket alongside HTTP hooks and routes the WebSocket hooks", () =>
     Effect.gen(function* () {
       const hooks = yield* PluginHooks.Service

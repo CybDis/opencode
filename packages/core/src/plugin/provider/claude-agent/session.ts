@@ -10,7 +10,7 @@ import { ClaudeProvider } from "./provider.js"
 // OpenCode records stopped tools (including a plain permission rejection) with this structured error.
 const isAborted = Schema.is(Schema.Struct({ error: Schema.Struct({ type: Schema.Literal("aborted") }) }))
 
-// Hooks see provider metadata as `providerMetadata`.
+// Hooks see provider metadata as `providerMetadata`; setting `native` survives the `@opencode/ai` constructors below.
 type ToolResultPart = Extract<SessionRequestMessage["content"][number], { readonly type: "tool-result" }>
 
 const flagToolError = (part: ToolResultPart): ToolResultPart => {
@@ -20,7 +20,7 @@ const flagToolError = (part: ToolResultPart): ToolResultPart => {
     toolError: true,
     toolAborted: isAborted(part.result.value),
   }
-  return { ...part, providerMetadata: { ...part.providerMetadata, [ClaudeProvider.ID]: flags } }
+  return { ...part, native: { ...part.providerMetadata, [ClaudeProvider.ID]: flags } }
 }
 
 export const register = Effect.fn("ClaudeSessionHooks.register")(function* (ctx: Context) {
