@@ -645,16 +645,56 @@ test("a session's chevron folds its subagent rows in the customized sidebar", as
   await page.getByRole("menuitemcheckbox", { name: "Subagents", exact: true }).click()
   await page.keyboard.press("Escape")
   await page.keyboard.press("Escape")
-  await expect(sidebar.getByRole("button", { name: child.title, exact: true })).toBeVisible()
+  await expect(sidebar.getByRole("button", { name: new RegExp(`^${child.title} `) })).toBeVisible()
 
   await sidebar.getByRole("button", { name: "Hide subagents", exact: true }).click()
-  await expect(sidebar.getByRole("button", { name: child.title, exact: true })).toHaveCount(0)
+  await expect(sidebar.getByRole("button", { name: new RegExp(`^${child.title} `) })).toHaveCount(0)
   // The chevron keeps focus and leaves the current session where it was.
   await expect(sidebar.getByRole("button", { name: "Show subagents", exact: true })).toBeFocused()
   await expectPath(page, sessionHref(parent.id))
 
   await sidebar.getByRole("button", { name: "Show subagents", exact: true }).click()
-  await expect(sidebar.getByRole("button", { name: child.title, exact: true })).toBeVisible()
+  await expect(sidebar.getByRole("button", { name: new RegExp(`^${child.title} `) })).toBeVisible()
+})
+
+test("the customized sidebar shows each session's age, as the inbox does, and none on drafts", async ({ page }) => {
+  const now = Date.now()
+
+  const open = {
+    ...session({ id: "ses_age_open", directory: directoryA, title: "Age open" }),
+    time: { created: now - 3 * 3600_000, updated: now - 2 * 3600_000 - 60_000 },
+  }
+
+  const recent = {
+    ...session({ id: "ses_age_recent", directory: directoryA, title: "Age recent" }),
+    time: { created: now - 3 * 86_400_000, updated: now - 52 * 60_000 },
+  }
+
+  await mockServers(page, {
+    [SERVER]: {
+      directory: directoryA,
+      project: project({ id: "proj_age", directory: directoryA }),
+      provider: { all: [], connected: [], default: {} },
+      sessions: [open, recent],
+      pageMessages: () => ({ items: [] }),
+    },
+  })
+  await seed(page, {
+    tabs: [open.id, { draft: "draft_age", directory: directoryA, prompt: "Draft" }],
+    settings: { appearance: { tabLayout: "vertical" }, general: { sidebarOrganize: "customize" } },
+  })
+  await page.goto(sessionHref(open.id))
+  await expectSessionTitle(page, open.title)
+
+  const sidebar = page.locator('[data-slot="vertical-tabs"]')
+
+  const age = sidebar.locator('[data-slot="session-age"]')
+
+  await expect(sidebar.getByRole("button", { name: new RegExp(`^${recent.title} `) })).toBeVisible()
+  await expect(age).toHaveText(["2h", "52m"])
+  await expect(
+    sidebar.locator(`[data-titlebar-tab-slot]:has(a[href*="draft_age"]) [data-slot="session-age"]`),
+  ).toHaveCount(0)
 })
 
 test("deleting a session's tab in the customized sidebar removes it from the list too", async ({ page }) => {

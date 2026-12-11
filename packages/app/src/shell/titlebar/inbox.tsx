@@ -28,6 +28,7 @@ import { displayName } from "@opencode/ui/project-avatar"
 import type { SessionInfo } from "@opencode/client/promise"
 import { ServerConnection, useServers } from "@/runtime/server/registry"
 import { useLanguage } from "@/runtime/i18n/language"
+import { elapsedLabel } from "./session-age"
 import { Persist, persisted } from "@/runtime/persistence/storage"
 import { SessionTabAvatarView } from "@/shell/layout/session-tab-avatar"
 import type { LocalProject } from "@/shell/state/layout"
@@ -980,25 +981,13 @@ export function InboxSessionCard(props: {
 
   const status = () => props.status
 
-  const compact = (seconds: number) => {
-    if (seconds < 3600) return language.plural("sidebar.inbox.elapsed.minutes", Math.floor(seconds / 60))
-
-    if (seconds < 86_400) return language.plural("sidebar.inbox.elapsed.hours", Math.floor(seconds / 3600))
-
-    return language.plural("sidebar.inbox.elapsed.days", Math.floor(seconds / 86_400))
-  }
-
   const statusLabel = (value: InboxStatus) =>
     value === "ready" ? undefined : language.t(`sidebar.inbox.status.${value}`)
 
   const age = () => {
     if (props.since === undefined) return
 
-    const seconds = Math.max(0, Math.floor((props.now - props.since) / 1000))
-
-    if (status() === "working" && seconds < 60) return language.plural("sidebar.inbox.elapsed.seconds", seconds)
-
-    return seconds < 60 ? language.t("sidebar.inbox.time.now") : compact(seconds)
+    return elapsedLabel(language, { since: props.since, now: props.now, working: status() === "working" })
   }
 
   return (

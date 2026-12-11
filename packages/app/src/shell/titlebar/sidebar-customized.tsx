@@ -24,6 +24,7 @@ import { ArchiveSessionMenuItem, ProjectSessionRow } from "./project-session-row
 import { isSidebarSessionActivity, mergeSidebarSessions } from "./sidebar-sessions"
 import type { SubagentDisclosure } from "./tab-nav"
 import type { TabStripLeading, TabStripSection } from "./tab-strip"
+import { SessionAgeProvider } from "./session-age"
 import { SidebarViewMenu } from "./sidebar-view-menu"
 import {
   SIDEBAR_GROUPINGS,
@@ -115,7 +116,16 @@ export type SidebarStripGrouping = {
 }
 
 /** The "Customize" vertical sidebar: open tabs and recent sessions from every server, grouped, sorted and filtered. */
-export function SidebarCustomized(props: {
+export function SidebarCustomized(props: Parameters<typeof CustomizedSidebarView>[0]) {
+  // Rows render from headers and footers built in the view's own memos, so the age clock must sit above the view.
+  return (
+    <SessionAgeProvider>
+      <CustomizedSidebarView {...props} />
+    </SessionAgeProvider>
+  )
+}
+
+function CustomizedSidebarView(props: {
   currentTab: Tab | undefined
   onNewSession: () => void
   children: (strip: SidebarStripGrouping) => JSX.Element

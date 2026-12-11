@@ -32,6 +32,7 @@ import {
 import type { Project } from "@/runtime/server/types"
 import { ProjectIcon } from "@/shell/layout/project-icon"
 import { MutedIcon, SubagentDisclosureButton, type SubagentDisclosure } from "./tab-nav"
+import { SessionAge } from "./session-age"
 import "./tab-nav.css"
 
 export function ProjectSessionRow(props: {
@@ -189,6 +190,7 @@ export function ProjectSessionRow(props: {
               </span>
             )}
           </Show>
+          <SessionAge session={props.session} working={status.loading()} />
           <span class="flex size-4 shrink-0 items-center justify-center" classList={{ "ms-5": trailingChevron() }}>
             <Show
               when={status.loading()}

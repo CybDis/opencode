@@ -20,6 +20,7 @@ import {
   sessionTreeIDs,
 } from "@/session/requests/session-request-tree"
 import { notifySessionTabsRemoved } from "./session-events"
+import { createElapsedClock } from "./session-age"
 import { errorMessage } from "@/shell/layout/helpers"
 import { showToast } from "@/shell/notifications/toast"
 import { createSessionRenamer } from "@/session/commands/rename-session"
@@ -76,10 +77,6 @@ export function createSessionInbox(options: { archived?: boolean } = {}) {
   const queryClient = useQueryClient()
 
   const rename = createSessionRenamer()
-
-  const [clock, setClock] = createStore({ second: Date.now(), minute: Date.now() })
-  const timer = setInterval(() => setClock("minute", Date.now()), 60_000)
-  onCleanup(() => clearInterval(timer))
 
   const [requestTimes, setRequestTimes] = createStore<Record<string, number | undefined>>({})
 
@@ -281,13 +278,7 @@ export function createSessionInbox(options: { archived?: boolean } = {}) {
 
   const hasWorking = createMemo(() => entries().some((entry) => entry.status === "working"))
 
-  createEffect(() => {
-    if (!hasWorking()) return
-    setClock("second", Date.now())
-    const interval = setInterval(() => setClock("second", Date.now()), 1_000)
-
-    onCleanup(() => clearInterval(interval))
-  })
+  const clock = createElapsedClock(hasWorking)
 
   // Rows are keyed by stable strings so live session updates do not remount them.
   const byKey = createMemo(() => new Map(entries().map((entry) => [entry.key, entry])))
@@ -478,7 +469,7 @@ export function createSessionInbox(options: { archived?: boolean } = {}) {
     })
 
   return {
-    now: (status: InboxStatus) => (status === "working" ? clock.second : clock.minute),
+    now: (status: InboxStatus) => clock.now(status === "working"),
     entries,
     /** The first load has not settled: lists would still move or claim nothing needs you. */
     loading: () => selectInboxLoading(settleState()),

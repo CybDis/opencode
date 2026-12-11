@@ -19,6 +19,7 @@ import { useSessionTitleRegenerator } from "@/session/commands/regenerate-title"
 import { SessionCopyMenu } from "@/session/session-copy-menu"
 import { SessionReadMenuItem } from "@/session/session-read-menu-item"
 import { sessionTabTitle } from "./tab-title"
+import { SessionAge, useSessionAgeShown } from "./session-age"
 import { TabPreviewPopover } from "./tab-popover"
 import {
   INITIAL_TAB_RENAME_STATE,
@@ -158,6 +159,9 @@ export function TabNavItem(
   const actions = "onClose" in props ? props : undefined
   const [renameState, setRenameState] = createSignal(INITIAL_TAB_RENAME_STATE)
   const editing = () => isTabRenaming(renameState())
+  const ageShown = useSessionAgeShown()
+  // Vertical session rows in a sidebar that shows ages; drafts have no session and show none.
+  const age = () => (ageShown && props.orientation === "vertical" ? props.session : undefined)
   const [titleOverflowing, setTitleOverflowing] = createSignal(false)
   let tabRoot!: HTMLDivElement
   let titleEl!: HTMLSpanElement
@@ -641,8 +645,8 @@ export function TabNavItem(
           <SubagentDisclosureButton
             disclosure={disclosure()}
             placement={props.hideAvatar ? "start" : "end"}
-            // Without a trailing label, keep clear of the status and close button at the row's end.
-            class={!props.hideAvatar && !props.label ? "me-[22px]" : undefined}
+            // Without a trailing label or age, keep clear of the status and close button at the row's end.
+            class={!props.hideAvatar && !props.label && !age() ? "me-[22px]" : undefined}
           />
         )}
       </Show>
@@ -650,12 +654,14 @@ export function TabNavItem(
         {(label) => (
           <span
             data-slot="tab-label"
-            class="me-7 max-w-[40%] shrink-0 truncate text-[11px] leading-[var(--line-height-compact)] text-v2-text-text-faint"
+            class="max-w-[40%] shrink-0 truncate text-[11px] leading-[var(--line-height-compact)] text-v2-text-text-faint"
+            classList={{ "me-7": !age() }}
           >
             {label()}
           </span>
         )}
       </Show>
+      <Show when={age()}>{(session) => <SessionAge session={session()} working={props.loading} class="me-7" />}</Show>
 
       <div data-slot="tab-close" classList={{ "pointer-events-none": !actions }}>
         <span data-slot="tab-status" aria-hidden="true">
