@@ -302,7 +302,10 @@ const setup: Plugin.Setup<typeof File> = (ctx) => {
     if (!desktop || artifactKind(path) !== "html") return openSource(session, path, options)
 
     if (ctx.screen.current()?.file.absolute(path)) {
-      ctx.toast.show({ variant: "error", title: ctx.t("preview.outside") })
+      ctx.toast.show({ variant: "error", title: ctx.t("preview.outside"), actions: [{
+        label: ctx.t("preview.openDefault"),
+        run: () => void desktop.launch(path).catch(() => ctx.toast.show({ variant: "error", title: ctx.t("common.requestFailed") })),
+      }] })
 
       return
     }
