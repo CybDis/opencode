@@ -43,6 +43,7 @@ All in `packages/app`. Check each against the new tag before keeping it (`git lo
 | `feat(app): fold subagent rows under their session in customized sidebar` | ships an equivalent subagent collapse. |
 | `fix(app): close empty draft tabs once the window leaves them` | closes empty drafts itself. This one touches persistence (`persist-machine.ts`, `storage.ts`, `tabs.tsx`): resolve conflicts here with extra care; a draft with any content must never be discarded. |
 | `feat(app): show a collapse chevron on customized sidebar group headers` | shows a chevron on group headers. |
+| `feat(app): keep projects without sessions in the customized sidebar` and follow-ups | keeps used projects visible without session rows, including under status filters, and shows an empty-state message in expanded groups. |
 | `chore: ...` (adds `local/`) | never. |
 
 Drop a commit with `git rebase -i` (or skip it during the rebase with `git rebase --skip` when its conflict shows upstream covers it). Note every drop with the upstream commit that covers it.
