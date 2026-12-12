@@ -179,6 +179,9 @@ export const dict = {
   "settings.timeline.description.custom":
     "Die ausgewählte Platzierung und Detailansicht für jede Aktivitätskategorie verwenden.",
   "settings.timeline.custom": "Benutzerdefiniert",
+  "settings.timeline.row.messageTimestamps.title": "Uhrzeiten anzeigen",
+  "settings.timeline.row.messageTimestamps.description":
+    "Zeigt die Uhrzeit eigener Nachrichten und Antworten direkt im Verlauf.",
   "settings.timeline.advanced": "Erweitert",
   "settings.timeline.advanced.description": "Platzierung und Details für jede Aktivitätskategorie festlegen.",
   "settings.timeline.category.shell": "Shell",
