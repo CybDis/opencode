@@ -405,7 +405,11 @@ export function CurrentUserMessageDisplay(props: {
   })
 
   // A waiting steer reads date · agent · model · Pending; mobile shows the agent and model in the composer instead.
-  const metaLabels = createMemo(() => (mobile() ? [] : [sentAt(), ...agentItems(), ...modelItems(data, props.model)]))
+  const metaLabels = createMemo(() => {
+    if (mobile()) return []
+
+    return [...(showTimestamp() ? [] : [sentAt()]), ...agentItems(), ...modelItems(data, props.model)]
+  })
 
   // In a run, only the last message keeps the meta line; every bubble offers its actions from its own chevron.
   // Bubble corners tighten where two bubbles meet, as in the iOS app's grouped corners.

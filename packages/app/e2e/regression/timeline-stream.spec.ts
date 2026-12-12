@@ -1733,6 +1733,8 @@ for (const newTimeline of [false, true]) {
 
     const timestamps = page.locator('[data-slot="message-timestamp"]')
     await expect(timestamps).toHaveCount(0)
+    const promptTimes = page.locator('[data-slot="user-message-meta"] time')
+    await expect(promptTimes).toHaveCount(1)
 
     const settings = page.getByTestId("settings-screen")
     const mac = await page.evaluate(() => /(Mac|iPod|iPhone|iPad)/.test(navigator.platform))
@@ -1747,6 +1749,7 @@ for (const newTimeline of [false, true]) {
     await expect(settings).toBeHidden()
 
     await expect(timestamps).toHaveCount(2)
+    await expect(promptTimes).toHaveCount(1)
 
     for (const message of [prompt, reply]) {
       const timestamp = timestamps.and(page.locator(`time[datetime="${new Date(message.time.created).toISOString()}"]`))
@@ -1764,6 +1767,7 @@ for (const newTimeline of [false, true]) {
     await expect(toggle).not.toBeChecked()
     await settings.getByRole("button", { name: "Back to app", exact: true }).click()
     await expect(timestamps).toHaveCount(0)
+    await expect(promptTimes).toHaveCount(1)
   })
 }
 
