@@ -752,14 +752,6 @@ export function TabNavItem(
             props.menu(() => startRename("menu"))
           ) : (
             <>
-              <Show when={props.menuItems}>
-                {(items) => (
-                  <>
-                    {items()()}
-                    <Menu.Separator />
-                  </>
-                )}
-              </Show>
               <Menu.Item disabled={!props.session || regeneratingTitle()} onSelect={() => startRename("menu")}>
                 {language.t("common.rename")}
               </Menu.Item>
@@ -793,6 +785,14 @@ export function TabNavItem(
                 {language.t("common.export")}…
               </Menu.Item>
               <Menu.Separator />
+              <Show when={props.menuItems}>
+                {(items) => (
+                  <>
+                    {items()()}
+                    <Menu.Separator />
+                  </>
+                )}
+              </Show>
               <TabCloseMenuItems
                 orientation={props.orientation}
                 onClose={props.onClose}

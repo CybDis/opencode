@@ -310,6 +310,7 @@ test("adding a new server sets its own inbox cutoff so its older sessions do not
   const needs = inbox
     .getByRole("group", { name: "Needs attention", exact: true })
     .locator('[data-slot="sidebar-inbox-item"]')
+
   const recent = inbox.getByRole("group", { name: "Recent", exact: true }).locator('[data-slot="sidebar-inbox-item"]')
   const shelf = inbox.locator('[data-slot="sidebar-inbox-working"] [data-slot="sidebar-inbox-item"]')
 
@@ -749,7 +750,13 @@ test("the customized sidebar's Archived filter shows archived sessions to open a
 
   const row = sidebar.locator("[data-sidebar-session-row]", { hasText: archived.title })
 
+  const menu = page.getByRole("menu")
+
   await expect(row).toHaveCount(0)
+
+  await sidebar.getByRole("link", { name: live.title, exact: true }).click({ button: "right" })
+  await expect(menu.getByRole("menuitem")).toContainText(["Export…", "Archive", "Close tab"])
+  await page.keyboard.press("Escape")
 
   await page.getByRole("button", { name: "View options", exact: true }).click()
   await page.getByRole("menuitem", { name: /^Status/ }).click()
@@ -767,8 +774,9 @@ test("the customized sidebar's Archived filter shows archived sessions to open a
   expect(updates).toEqual([])
 
   await row.getByRole("button").click({ button: "right" })
-  await expect(page.getByRole("menuitem", { name: "Archive", exact: true })).toHaveCount(0)
-  await page.getByRole("menuitem", { name: "Unarchive", exact: true }).click()
+  await expect(menu.getByRole("menuitem")).toContainText(["Export…", "Unarchive", "Delete…"])
+  await expect(menu.getByRole("menuitem", { name: "Archive", exact: true })).toHaveCount(0)
+  await menu.getByRole("menuitem", { name: "Unarchive", exact: true }).click()
   await expect.poll(() => updates).toEqual([{ archived: false }])
   // Unarchived, it no longer matches the filter.
   await expect(row).toHaveCount(0)
