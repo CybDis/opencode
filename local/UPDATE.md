@@ -7,7 +7,7 @@ Goal: the local patches rebased onto `vX.Y.Z` on a new branch `update-vX.Y.Z`, t
 ## Hard rules
 
 - Never push (`fork` is the user's fork CybDis/opencode, `origin` is anomalyco/opencode; never point `origin` at the fork, it changes the OpenCode project ID).
-- Never move, reset or rebase `sidebar-projekte`, and never edit the main checkout `~/dev/OpenCode`.
+- Never move, reset or rebase `sidebar-projekte`, and never edit the main checkout `/Volumes/SSD/dev/OpenCode`.
   Work only in the new worktree.
 - Never write into /Applications yourself (the only install step is the one under "Install"), never launch, quit or restart OpenCode or its server,
   never touch `~/Library/Application Support/ai.opencode.desktop` or `~/.local/share/opencode`.
@@ -19,11 +19,11 @@ Goal: the local patches rebased onto `vX.Y.Z` on a new branch `update-vX.Y.Z`, t
 
 ```sh
 TAG=vX.Y.Z
-cd ~/dev/OpenCode
+cd /Volumes/SSD/dev/OpenCode
 git fetch origin tag "$TAG" --no-tags
 git fetch origin +refs/heads/dev:refs/remotes/origin/dev   # only to compare against dev
 OLD=$(git describe --tags --abbrev=0 --match 'v[0-9]*' sidebar-projekte)   # release the patches sit on
-WT=~/dev/OpenCode-worktrees/update-$TAG
+WT=/Volumes/SSD/dev/OpenCode-worktrees/update-$TAG
 git worktree add -b "update-$TAG" "$WT" sidebar-projekte
 cd "$WT"
 git rebase --onto "$TAG" "$OLD"     # rerere is enabled and replays earlier resolutions
@@ -110,7 +110,7 @@ Finish with a short report in German (a few lines):
 - übernommene / weggelassene Patches (mit Grund und Upstream-Commit), aufgelöste Konflikte
 - Testergebnisse (bestanden / bekannte vorbestehende Fehler / neue Fehler)
 - offene Risiken, und dass `sidebar-projekte` unverändert ist und erst nach OK verschoben wird
-  (`git -C ~/dev/OpenCode reset --keep update-vX.Y.Z` macht der Nutzer bzw. nur auf Anweisung)
+  (`git -C /Volumes/SSD/dev/OpenCode reset --keep update-vX.Y.Z` macht der Nutzer bzw. nur auf Anweisung)
 
 Then notify:
 
@@ -125,7 +125,7 @@ On abort, report what was done, where it stopped and why, and send the notificat
 Only after the tests passed and `local/build.sh` ended with `OK:`, stage the build:
 
 ```
-/Users/stefan/dev/OpenCode/local/opencode_install <worktree>/packages/desktop/dist/mac-arm64/OpenCode.app
+/Volumes/SSD/dev/OpenCode/local/opencode_install <worktree>/packages/desktop/dist/mac-arm64/OpenCode.app
 ```
 
-A LaunchAgent replaces /Applications/OpenCode.app once the user quits OpenCode. Say so in the report ("⌘Q und neu öffnen"), without paths.
+A LaunchAgent runs the installer copy in `~/Library/Application Support/OpenCodeLocal` and replaces `/Applications/OpenCode.app` once the user quits OpenCode. If the installer script changes, refresh the copy from `local/opencode_install`. Say so in the report ("⌘Q und neu öffnen"), without paths.
