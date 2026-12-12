@@ -34,9 +34,12 @@ const step = (stepSessionID: Session.ID) =>
   ({ type: "session.step.started", data: { sessionID: stepSessionID } }) as unknown as SessionEvent.Step.Started
 
 /** Runs the goal plugin against stubbed domains: plugin storage in memory, and RPC that records what it publishes. */
-const run = Effect.fnUntraced(function* (seed?: Goal.State) {
+const run = Effect.fnUntraced(function* (seed?: Goal.State, options?: { idleChecks?: boolean }) {
   const stored = new Map<string, Schema.Json>(seed ? [[`session:${sessionID}`, seed]] : [])
   const changed: unknown[] = []
+  const synthetic: string[] = []
+  const goalID = () =>
+    Option.getOrUndefined(Schema.decodeUnknownOption(Goal.State)(stored.get(`session:${sessionID}`)))?.id
   const handlers: { get?: (input: { sessionID: string }) => Effect.Effect<Goal.State | null> } = {}
   const events = yield* Queue.unbounded<Watched>()
   const commands: CommandDefinition[] = []
@@ -53,7 +56,14 @@ const run = Effect.fnUntraced(function* (seed?: Goal.State) {
     hook: (() => Effect.void) as never,
     get: (input) => Effect.sync(() => info(input.sessionID)),
     update: () => Effect.void,
-    synthetic: () => Effect.void as never,
+    synthetic: ((input: { text: string }) => Effect.sync(() => void synthetic.push(input.text))) as never,
+    // With `idleChecks`, the model answers every goal message without calling a tool; otherwise the goal message is
+    // out of view, which counts as progress.
+    // SAFETY: the plugin reads only the type and goal ID of context messages and the content of assistant ones.
+    context: (() =>
+      Effect.sync(() =>
+        options?.idleChecks ? [{ type: "synthetic", metadata: { source: "goal", goalID: goalID() } }] : [],
+      )) as never,
   }
   yield* GoalPlugin.Plugin.effect(
     host({
@@ -96,9 +106,9 @@ const run = Effect.fnUntraced(function* (seed?: Goal.State) {
   // Let the forked event watcher and startup sweep start.
   yield* Effect.yieldNow
   return {
-    goal: () =>
-      Option.getOrUndefined(Schema.decodeUnknownOption(Goal.State)(stored.get(`session:${sessionID}`))),
+    goal: () => Option.getOrUndefined(Schema.decodeUnknownOption(Goal.State)(stored.get(`session:${sessionID}`))),
     changed,
+    synthetic,
     get: () => handlers.get?.({ sessionID }) ?? Effect.die("the goal RPC was not registered"),
     command: (text: string) =>
       Effect.forEach(commands, (definition) =>
@@ -131,25 +141,52 @@ describe("goal plugin waiting", () => {
     }),
   )
 
-  it.effect("pauses a goal that sits idle past the limit, and not while the Session keeps running", () =>
+  it.effect(
+    "checks on a goal that sits idle past the limit instead of pausing it, and not while it keeps running",
+    () =>
+      Effect.gen(function* () {
+        const plugin = yield* run()
+        yield* plugin.command("Ship the release")
+        expect(plugin.goal()).toMatchObject({ status: "active", rounds: 0 })
+        const kickoff = plugin.synthetic.length
+
+        // Waiting on background work: the execution ended with the goal still active.
+        yield* plugin.emit("session.execution.succeeded")
+        yield* TestClock.adjust(Duration.subtract(GoalPlugin.WAIT_LIMIT, Duration.minutes(1)))
+        // The background work reports: the Session runs again, which cancels the wait.
+        yield* plugin.emit("session.execution.started")
+        yield* TestClock.adjust(Duration.minutes(5))
+        expect(plugin.synthetic).toHaveLength(kickoff)
+
+        yield* plugin.emit("session.execution.succeeded")
+        yield* TestClock.adjust(GoalPlugin.WAIT_LIMIT)
+        expect(plugin.goal()).toMatchObject({
+          status: "active",
+          rounds: 1,
+          stalls: 0,
+          reason: "Nothing ran for 30 minutes while the goal waited on background work",
+        })
+        expect(plugin.synthetic).toHaveLength(kickoff + 1)
+        expect(plugin.synthetic.at(-1)).toContain("Check that work now with tools")
+      }),
+  )
+
+  it.effect("pauses a waiting goal when the checks in a row call no tool", () =>
     Effect.gen(function* () {
-      const plugin = yield* run()
+      const plugin = yield* run(undefined, { idleChecks: true })
       yield* plugin.command("Ship the release")
-      expect(plugin.goal()).toMatchObject({ status: "active" })
 
-      // Waiting on background work: the execution ended with the goal still active.
-      yield* plugin.emit("session.execution.succeeded")
-      yield* TestClock.adjust(Duration.subtract(GoalPlugin.WAIT_LIMIT, Duration.minutes(1)))
-      // The background work reports: the Session runs again, which cancels the wait.
-      yield* plugin.emit("session.execution.started")
-      yield* TestClock.adjust(Duration.minutes(5))
-      expect(plugin.goal()).toMatchObject({ status: "active" })
-
+      // Each check ends without a tool call, and the Session goes idle again.
+      for (const round of [1, 2]) {
+        yield* plugin.emit("session.execution.succeeded")
+        yield* TestClock.adjust(GoalPlugin.WAIT_LIMIT)
+        expect(plugin.goal()).toMatchObject({ status: "active", rounds: round, stalls: round })
+      }
       yield* plugin.emit("session.execution.succeeded")
       yield* TestClock.adjust(GoalPlugin.WAIT_LIMIT)
       expect(plugin.goal()).toMatchObject({
         status: "paused",
-        reason: "Nothing ran for 30 minutes while the goal waited on background work",
+        reason: "Nothing ran for 30 minutes while the goal waited on background work, and checking did not help",
       })
     }),
   )
@@ -166,13 +203,14 @@ describe("goal plugin waiting", () => {
       yield* TestClock.adjust(Duration.subtract(GoalPlugin.WAIT_LIMIT, Duration.minutes(1)))
       yield* plugin.step(grandchild)
       yield* TestClock.adjust(Duration.subtract(GoalPlugin.WAIT_LIMIT, Duration.minutes(1)))
-      expect(plugin.goal()).toMatchObject({ status: "active" })
+      expect(plugin.goal()).toMatchObject({ status: "active", rounds: 0 })
 
       // Another Session's steps say nothing about this goal's work.
       yield* plugin.step(unrelated)
       yield* TestClock.adjust(Duration.minutes(2))
       expect(plugin.goal()).toMatchObject({
-        status: "paused",
+        status: "active",
+        rounds: 1,
         reason: "Nothing ran for 30 minutes while the goal waited on background work",
       })
     }),
