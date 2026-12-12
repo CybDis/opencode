@@ -2,9 +2,8 @@
 # Builds the prod-channel OpenCode desktop app for macOS arm64 from this checkout or worktree, signed with the
 # user's Apple Development certificate (no hardened runtime, no notarization), without the auto-updater feed.
 # A stable signing identity keeps the app's designated requirement the same across builds, so the keychain item
-# "OpenCode Safe Storage" stays readable without a password prompt after each update. The bundled CLI/server is the official upstream release binary
-# for the checkout's version, downloaded from GitHub and checked against the release's SHA256SUMS and the
-# upstream Developer ID team.
+# "OpenCode Safe Storage" stays readable without a password prompt after each update. The bundled CLI/server is
+# built from the same checkout, versioned <version>+local.<commit> so the app replaces the running server on update.
 #
 # Usage: local/build.sh            (run from anywhere inside the checkout)
 #        OPENCODE_SIGN_IDENTITY="Apple Development: …" local/build.sh   (another certificate)
@@ -13,8 +12,6 @@
 # Never installs, launches or quits anything, and never touches ~/Library or ~/.local/share.
 set -euo pipefail
 
-UPSTREAM_REPO="anomalyco/opencode"
-UPSTREAM_TEAM_ID="5NZ4Q7NXJ4"
 APP_ID="ai.opencode.desktop"
 SIGN_IDENTITY="${OPENCODE_SIGN_IDENTITY:-Apple Development: apple@miedl.email (7KVZWRHAU5)}"
 # codesign can wait on a keychain dialog for the private key; give up instead of hanging an unattended run.
@@ -27,7 +24,7 @@ fail() {
 
 [[ "$(uname -s)" == "Darwin" && "$(uname -m)" == "arm64" ]] || fail "needs macOS on arm64"
 
-for tool in bun curl shasum unzip codesign security file /usr/libexec/PlistBuddy git; do
+for tool in bun codesign security file /usr/libexec/PlistBuddy git; do
   command -v "$tool" >/dev/null || fail "missing tool: $tool"
 done
 
@@ -55,7 +52,6 @@ cd "$ROOT"
 
 VERSION="$(bun -e 'console.log((await Bun.file("packages/desktop/package.json").json()).version)')"
 [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "unexpected desktop version '$VERSION'"
-TAG="v$VERSION"
 echo "==> Building OpenCode $VERSION (prod, darwin-arm64) in $ROOT"
 
 if pgrep -f "bun install" >/dev/null; then
@@ -65,50 +61,38 @@ fi
 echo "==> bun install"
 bun install --frozen-lockfile
 
-# --- Official CLI/server binary -------------------------------------------------------------------
-STAGE="$ROOT/packages/cli/dist/cli-darwin-arm64"
-MARKER="$STAGE/.local-build"
+# --- CLI/server binary from this checkout ---------------------------------------------------------
+# Built from source, so server-side patches (packages/core, packages/server, ...) take effect.
+# The version carries the commit as semver build metadata (2.5.1+local.<sha>): semver compares it equal to 2.5.1,
+# but the desktop app sees a different string, stages the CLI anew (cli/<version>-arm64) and replaces the running
+# background service with a handoff, so daemon-run shells survive the update.
+DIST="$ROOT/packages/cli/dist"
+STAGE="$DIST/cli-darwin-arm64"
+MARKER="$DIST/.local-build"
 
-if [[ -e "$STAGE" && ! -e "$MARKER" ]]; then
-  fail "$STAGE exists and was not created by this script (a real CLI build?); move it away first"
+if [[ -e "$DIST" && ! -e "$MARKER" ]]; then
+  fail "$DIST exists and was not created by this script (a real CLI build?); move it away first"
 fi
 
-WORK="$(mktemp -d)"
+CLI_BUILT=""
 cleanup() {
-  rm -rf "$WORK"
-  if [[ -e "$MARKER" ]]; then rm -rf "$STAGE"; fi
-  rmdir "$ROOT/packages/cli/dist" 2>/dev/null || true
+  # The CLI build empties dist/ first, so once it started everything in there is this script's.
+  if [[ -n "$CLI_BUILT" || -e "$MARKER" ]]; then rm -rf "$DIST"; fi
 }
 trap cleanup EXIT
 
-BASE="https://github.com/$UPSTREAM_REPO/releases/download/$TAG"
-echo "==> Downloading opencode-darwin-arm64.zip from $BASE"
-curl -fsSL --retry 3 -o "$WORK/SHA256SUMS" "$BASE/SHA256SUMS"
-curl -fsSL --retry 3 -o "$WORK/opencode-darwin-arm64.zip" "$BASE/opencode-darwin-arm64.zip"
+CLI_VERSION="$VERSION+local.$(git rev-parse --short HEAD)"
+# Uncommitted changes get their own version too, otherwise the app would keep the previous server.
+[[ -z "$(git status --porcelain)" ]] || CLI_VERSION="$CLI_VERSION.dirty$(date +%s)"
 
-(cd "$WORK" && grep ' opencode-darwin-arm64.zip$' SHA256SUMS | shasum -a 256 -c -) || fail "checksum mismatch"
-
-# Cross-check with the digest GitHub records for the asset, when gh is available.
-if command -v gh >/dev/null && gh auth status >/dev/null 2>&1; then
-  DIGEST="$(gh release view "$TAG" -R "$UPSTREAM_REPO" --json assets \
-    -q '.assets[] | select(.name=="opencode-darwin-arm64.zip") | .digest')"
-  LOCAL="sha256:$(shasum -a 256 "$WORK/opencode-darwin-arm64.zip" | cut -d' ' -f1)"
-  [[ -z "$DIGEST" || "$DIGEST" == "$LOCAL" ]] || fail "GitHub asset digest $DIGEST != $LOCAL"
-fi
-
-unzip -q "$WORK/opencode-darwin-arm64.zip" -d "$WORK/x"
-[[ -x "$WORK/x/opencode" ]] || fail "zip has no opencode binary"
-codesign --verify --strict "$WORK/x/opencode" || fail "CLI signature invalid"
-TEAM="$(codesign -dv "$WORK/x/opencode" 2>&1 | sed -n 's/^TeamIdentifier=//p')"
-[[ "$TEAM" == "$UPSTREAM_TEAM_ID" ]] || fail "CLI signed by team '$TEAM', expected $UPSTREAM_TEAM_ID"
-CLI_VERSION="$("$WORK/x/opencode" --version | awk '{print $NF}')"
-[[ "$CLI_VERSION" == "v$VERSION" || "$CLI_VERSION" == "$VERSION" ]] || fail "CLI reports $CLI_VERSION, expected $VERSION"
-
-# packages/desktop/script/build.ts takes a CLI from packages/cli/dist when one is there (the prod channel requires it).
-mkdir -p "$STAGE/bin"
+echo "==> Building CLI/server $CLI_VERSION from source"
+# --skip-install: the extra cross-platform native packages are only needed for the other targets.
+CLI_BUILT=1
+OPENCODE_VERSION="$CLI_VERSION" OPENCODE_CHANNEL=latest OPENCODE_TARGET=darwin-arm64 \
+  bun run --cwd packages/cli build --skip-install
 touch "$MARKER"
-cp "$WORK/x/opencode" "$STAGE/bin/opencode"
-printf '{"name":"@opencode/cli-darwin-arm64","version":"%s"}\n' "$VERSION" >"$STAGE/package.json"
+[[ -x "$STAGE/bin/opencode" ]] || fail "CLI build produced no $STAGE/bin/opencode"
+"$STAGE/bin/opencode" --version | grep -qF "$CLI_VERSION" || fail "built CLI does not report $CLI_VERSION"
 
 # --- Desktop app ----------------------------------------------------------------------------------
 cd packages/desktop
@@ -144,8 +128,8 @@ echo "==> Verifying"
 [[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$PLIST")" == "$VERSION" ]] || fail "wrong version"
 # Without app-update.yml the updater stays off, so the build never replaces itself with the official release.
 [[ ! -e "$APP/Contents/Resources/app-update.yml" ]] || fail "app-update.yml present: auto-updater would be on"
-[[ "$(cat "$APP/Contents/Resources/opencode-cli.version")" == "$VERSION" ]] || fail "bundled CLI version file mismatch"
-"$APP/Contents/Resources/opencode-cli" --version | grep -q "$VERSION" || fail "bundled CLI does not run"
+[[ "$(cat "$APP/Contents/Resources/opencode-cli.version")" == "$CLI_VERSION" ]] || fail "bundled CLI version file mismatch"
+"$APP/Contents/Resources/opencode-cli" --version | grep -qF "$CLI_VERSION" || fail "bundled CLI does not run"
 codesign --verify --deep --strict "$APP" || fail "app signature invalid"
 codesign --verify --strict "$APP/Contents/Resources/opencode-cli" || fail "bundled CLI signature invalid"
 REQUIREMENT="$(codesign -d -r- "$APP" 2>&1 | sed -n 's/^designated => //p')"
@@ -157,7 +141,7 @@ ELECTRON_RUN_AS_NODE=1 "$APP/Contents/MacOS/OpenCode" -e 'process.exit(process.v
 
 echo
 echo "OK: $APP"
-echo "    $APP_ID $VERSION ($(git -C "$ROOT" rev-parse --short HEAD) on $(git -C "$ROOT" branch --show-current))"
+echo "    $APP_ID $VERSION ($(git -C "$ROOT" rev-parse --short HEAD) on $(git -C "$ROOT" branch --show-current)), CLI/server $CLI_VERSION"
 echo "    Signed: $SIGN_IDENTITY"
 echo "    Requirement: $REQUIREMENT"
 echo "    Start: quit the installed OpenCode first, then: open \"$APP\""
