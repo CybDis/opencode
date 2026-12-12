@@ -16,7 +16,7 @@ import REMINDER from "./goal/reminder.txt"
 export const MAX_OBJECTIVE = 4_000
 export const MAX_ROUNDS = 50
 export const MAX_STALLS = 3
-/** How long an active goal may sit idle, waiting on background work that never reports, before it pauses. */
+/** How long an active goal may sit idle, waiting on background work that never reports, before it checks on that work. */
 export const WAIT_LIMIT = Duration.minutes(30)
 // Identifies this server process. A goal armed by an earlier process comes back paused instead of resuming on its own.
 // Created on first use: Workers forbid random values while a module loads.
@@ -243,9 +243,40 @@ export const Plugin = define({
     )
 
     // An active goal only sits idle while it waits on background work, whose notice wakes the Session. If nothing has
-    // run in the Session or below it for WAIT_LIMIT (a hung subagent, a shell that never exits, a missed wake), pause
-    // instead of staying active.
+    // run in the Session or below it for WAIT_LIMIT (a long test run, a hung subagent, a shell that never exits, a
+    // missed wake), wake the Session to check on that work instead of pausing: long work stays alive, the model can
+    // stop what hangs, and a missed wake gets judged again when the check ends. Each check is a round, and checks in a
+    // row where the model called no tool pause the goal.
     const timers = yield* FiberMap.make<string>()
+    const check = Effect.fn("GoalPlugin.check")(function* (sessionID: Session.ID, goal: State) {
+      const minutes = Duration.toMinutes(WAIT_LIMIT)
+      if (goal.rounds >= goal.maxRounds)
+        return yield* settle(sessionID, goal, "paused", `Reached the limit of ${goal.maxRounds} rounds`)
+      const stalls = (yield* usedTools(sessionID, goal.id)) ? 0 : (goal.stalls ?? 0) + 1
+      if (stalls >= MAX_STALLS)
+        return yield* settle(
+          sessionID,
+          goal,
+          "paused",
+          `Nothing ran for ${minutes} minutes while the goal waited on background work, and checking did not help`,
+        )
+      const next = {
+        ...goal,
+        rounds: goal.rounds + 1,
+        stalls,
+        reason: `Nothing ran for ${minutes} minutes while the goal waited on background work`,
+        updatedAt: yield* Clock.currentTimeMillis,
+      }
+      if (!(yield* replace(sessionID, goal, next))) return
+      yield* ctx.session.synthetic({
+        sessionID,
+        text: continuation(next, [
+          `Nothing has run in this session for ${minutes} minutes while the goal waited on background work.`,
+          "Check that work now with tools: is it still running and making progress? If it is, say so and end the turn to keep waiting. If it hangs, failed or already finished, deal with it and continue toward the objective.",
+        ]),
+        metadata: { source: "goal", goalID: next.id },
+      })
+    })
     const watch = (sessionID: Session.ID) =>
       read(sessionID).pipe(
         Effect.flatMap((goal) =>
@@ -255,16 +286,12 @@ export const Plugin = define({
                 timers,
                 sessionID,
                 Effect.sleep(WAIT_LIMIT).pipe(
-                  Effect.andThen(
-                    settle(
-                      sessionID,
-                      goal,
-                      "paused",
-                      `Nothing ran for ${Duration.toMinutes(WAIT_LIMIT)} minutes while the goal waited on background work`,
-                    ),
-                  ),
+                  Effect.andThen(check(sessionID, goal)),
                   Effect.catchCause((cause) =>
-                    Effect.logWarning("failed to pause a waiting goal", { sessionID, cause }),
+                    Effect.logWarning("failed to check on a waiting goal", { sessionID, cause }).pipe(
+                      Effect.andThen(pauseActive(sessionID, "The goal stopped after an error")),
+                      Effect.catchCause(() => Effect.void),
+                    ),
                   ),
                 ),
               ).pipe(Effect.asVoid),
