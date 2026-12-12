@@ -203,8 +203,8 @@ describe("project-avatar-state", () => {
         ...env.ctx.data,
         shell: {
           ...env.ctx.data.shell,
-          listBySession: (id: string) =>
-            id === "child_a" ? [{ status, metadata: { sessionID: id } } as never] : [],
+          // SAFETY: `running` reads only `status` of a shell.
+          listBySession: (id: string) => (id === "child_a" ? [{ status } as never] : []),
         },
       },
     })
