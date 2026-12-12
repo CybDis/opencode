@@ -88,6 +88,23 @@
   }
 }
 
+/* In the vertical list the close button appears beside the status mark instead of over it. */
+@media (hover: hover) {
+  [data-titlebar-tab][data-orientation="vertical"][data-status]:not(:where([data-slot="mobile-tabs-drawer"] *)):is(
+      :hover,
+      :has(:focus-visible)
+    ) {
+    & [data-slot="tab-close"]:has(> button) [data-slot="tab-status"] {
+      inset-inline-end: 20px;
+      opacity: 1;
+    }
+
+    & :is([data-slot="session-age"], [data-slot="tab-label"]) {
+      margin-inline-end: 48px;
+    }
+  }
+}
+
 [data-titlebar-tab],
 [data-titlebar-tab-action] {
   --tab-base: var(--v2-background-bg-deep);
