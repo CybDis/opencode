@@ -109,12 +109,19 @@ function attention(ctx: SessionRequestCtx, sessionId: string, autoApprove: boole
 
 // A root runs while any session in its family is busy. `family` resolves to the root's family, so a subagent counts
 // only itself even when its caller passes `root`: otherwise every sibling showed the spinner of the one that runs.
+// A shell that outlives its turn (a background shell) keeps the session running, like the "Shell" pill in the session.
 function running(data: ServerData, sessionId: string, root: boolean) {
-  if (!root || data.session.get(sessionId)?.parentID) return sessionBusy(data, sessionId)
+  if (!root || data.session.get(sessionId)?.parentID) return sessionBusy(data, sessionId) || shellRunning(data, sessionId)
 
-  if (sessionBusy(data, sessionId)) return true
+  if (sessionBusy(data, sessionId) || shellRunning(data, sessionId)) return true
 
-  return data.session.family(sessionId).some((id) => id !== sessionId && sessionBusy(data, id))
+  return data.session
+    .family(sessionId)
+    .some((id) => id !== sessionId && (sessionBusy(data, id) || shellRunning(data, id)))
+}
+
+function shellRunning(data: ServerData, sessionId: string) {
+  return data.shell.listBySession(sessionId).some((shell) => shell.status === "running")
 }
 
 export type SessionRequests = ReturnType<typeof sessionRequests>
