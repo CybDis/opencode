@@ -182,6 +182,10 @@ function SentTimeTooltip(props: { timestamp: number }) {
 
 function MessageTimestamp(props: { timestamp: number }) {
   const i18n = useI18n()
+  const now = useNow()
+  const today = createMemo(() => new Date(now()).toDateString())
+  const created = createMemo(() => new Date(props.timestamp))
+  const isToday = createMemo(() => created().toDateString() === today())
   const time = createMemo(() => new Intl.DateTimeFormat(i18n.locale(), { timeStyle: "short" }).format(props.timestamp))
 
   const date = createMemo(() =>
@@ -189,8 +193,8 @@ function MessageTimestamp(props: { timestamp: number }) {
   )
 
   return (
-    <time data-slot="message-timestamp" dateTime={new Date(props.timestamp).toISOString()} title={date()}>
-      <bdi>{time()}</bdi>
+    <time data-slot="message-timestamp" dateTime={created().toISOString()} title={date()}>
+      <bdi>{isToday() ? time() : date()}</bdi>
     </time>
   )
 }

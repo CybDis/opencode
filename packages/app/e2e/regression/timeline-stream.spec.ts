@@ -1720,10 +1720,12 @@ test("reducer-hardening: converges when idle arrives before final part and messa
 
 for (const newTimeline of [false, true]) {
   test(`shows message timestamps on demand in the ${newTimeline ? "New" : "Classic"} timeline`, async ({ page }) => {
-    const prompt = userMessage()
+    // Both messages are minutes apart, but only the reply is on the current local day.
+    await page.clock.setFixedTime(new Date(2026, 11, 12, 0, 5))
+    const prompt = userMessage(undefined, { created: new Date(2026, 11, 11, 23, 59).getTime() })
 
     const reply = assistantMessage([textPart("prt_timestamp_reply", "The sidebar width is saved per project.")], {
-      created: prompt.time.created + 60_000,
+      created: new Date(2026, 11, 12, 0, 1).getTime(),
     })
 
     await setupTimeline(page, { messages: [prompt, reply], settings: { newTimeline } })
@@ -1749,7 +1751,7 @@ for (const newTimeline of [false, true]) {
     for (const message of [prompt, reply]) {
       const timestamp = timestamps.and(page.locator(`time[datetime="${new Date(message.time.created).toISOString()}"]`))
       await expect(timestamp).toBeVisible()
-      await expect(timestamp).toHaveText(/\d:\d{2}/)
+      await expect(timestamp).toHaveText(message === prompt ? /2026.*11:59 PM/ : /^12:01 AM$/)
       // Playwright considers an opacity-zero element visible.
       await expect
         .poll(() => timestamp.evaluate((element) => element.checkVisibility({ opacityProperty: true })))
