@@ -70,6 +70,8 @@ export function platformFrame(mode: "light" | "dark", zoom: number) {
   if (process.platform === "darwin") {
     frame.titleBarStyle = "hidden"
     frame.trafficLightPosition = { x: 14, y: 14 }
+    // Let the click that activates an inactive window also reach the control under the pointer.
+    frame.acceptFirstMouse = true
   }
 
   if (process.platform === "win32") {

@@ -161,8 +161,19 @@ function CustomizedSidebarView(props: {
   const [view, setView, , viewReady] = persisted(Persist.global("sidebar.view"), ViewState, DEFAULT_VIEW)
 
   // Filters narrow the list for this window only; they reset on reload.
-  const [local, setLocal] = createStore<{ filters: SidebarFilters }>({
+  const [local, setLocal] = createStore<{ filters: SidebarFilters; windowFocused: boolean }>({
     filters: { status: [], server: [], project: [] },
+    windowFocused: document.hasFocus(),
+  })
+
+  // An inactive macOS window gets no hover, so the project row actions would stay hidden until a
+  // first click focuses the window. Show them while the window is inactive so one click reaches them.
+  const syncWindowFocus = () => setLocal("windowFocused", document.hasFocus())
+  window.addEventListener("focus", syncWindowFocus)
+  window.addEventListener("blur", syncWindowFocus)
+  onCleanup(() => {
+    window.removeEventListener("focus", syncWindowFocus)
+    window.removeEventListener("blur", syncWindowFocus)
   })
 
   const connected = createMemo(() =>
@@ -868,6 +879,7 @@ function CustomizedSidebarView(props: {
         }}
         data-sidebar-group={group().key}
         data-collapsed={group().collapsed ? "" : undefined}
+        data-window-inactive={local.windowFocused ? undefined : ""}
       >
         <Show when={dropEdge()}>
           {(edge) => (
@@ -923,7 +935,7 @@ function CustomizedSidebarView(props: {
               size="small"
               icon={<Icon name="outline-dots" />}
               aria-label={language.t("common.moreOptions")}
-              class="hover-reveal shrink-0 group-hover/sidebar-group:opacity-100 focus-visible:opacity-100 data-[expanded]:opacity-100"
+              class="hover-reveal shrink-0 group-hover/sidebar-group:opacity-100 group-data-[window-inactive]/sidebar-group:opacity-100 focus-visible:opacity-100 data-[expanded]:opacity-100"
             />
             <Menu.Portal>
               <Menu.Content>
@@ -951,7 +963,7 @@ function CustomizedSidebarView(props: {
             <span
               class="text-[11px] leading-[var(--line-height-compact)] text-v2-text-text-faint"
               classList={{
-                "group-hover/sidebar-group:invisible group-has-[:focus-visible]/sidebar-group:invisible group-has-[[data-expanded]]/sidebar-group:invisible":
+                "group-hover/sidebar-group:invisible group-data-[window-inactive]/sidebar-group:invisible group-has-[:focus-visible]/sidebar-group:invisible group-has-[[data-expanded]]/sidebar-group:invisible":
                   !!project(),
               }}
             >
@@ -959,7 +971,7 @@ function CustomizedSidebarView(props: {
             </span>
           </Show>
           <Show when={project()}>
-            <span class="hover-reveal absolute inset-0 flex items-center justify-center group-hover/sidebar-group:opacity-100 group-has-[[data-expanded]]/sidebar-group:opacity-100 focus-within:opacity-100">
+            <span class="hover-reveal absolute inset-0 flex items-center justify-center group-hover/sidebar-group:opacity-100 group-data-[window-inactive]/sidebar-group:opacity-100 group-has-[[data-expanded]]/sidebar-group:opacity-100 focus-within:opacity-100">
               <IconButton
                 icon={<Icon name="edit" />}
                 variant="ghost-muted"
