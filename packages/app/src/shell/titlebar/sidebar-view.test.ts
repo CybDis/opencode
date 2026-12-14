@@ -326,14 +326,13 @@ describe("sidebarView", () => {
     expect(keys(rows, state({ filters: { status: [], server: [], project: ["p2"] } }))).toEqual(["p2"])
   })
 
-  test("nests an open subagent under its parent and keeps it when the parent is not listed", () => {
-    const rows = [
-      row({ key: "parent", order: 1 }),
-      row({ key: "sub", parentKey: "parent", order: 0 }),
-      row({ key: "orphan", parentKey: "gone", order: 2 }),
-    ]
+  test("hides an inactive open subagent when its parent is archived", () => {
+    const parent = row({ key: "parent", order: 1 })
+    const subagent = row({ key: "sub", parentKey: "parent", order: 0 })
 
-    expect(keys(rows, state())).toEqual(["parent", "sub", "orphan"])
+    expect(keys([parent, subagent], state())).toEqual(["parent", "sub"])
+    expect(keys([{ ...parent, archived: true }, subagent], state())).toEqual([])
+    expect(keys([subagent], state())).toEqual([])
   })
 
   test("hides subagent rows unless shown", () => {
