@@ -1042,7 +1042,9 @@ export function createData(config: CreateDataInput) {
       case "worktree.resolved": {
         for (const [sessionID, info] of Object.entries(store.session.info)) {
           const explicit = event.data.adopted?.includes(info.projectID)
-          const directory = explicit ? store.project.info[info.projectID]?.canonical : info.location.directory
+          const previous = store.project.info[info.projectID]
+          // Clones share a repository project, so its sessions are matched by their own directory.
+          const directory = explicit && !previous?.vcs ? previous?.canonical : info.location.directory
           if (!directory) {
             result.session.invalidate(sessionID)
             refresh(() => result.session.sync(sessionID))

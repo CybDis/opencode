@@ -2,7 +2,7 @@ export * as Project from "./project.js"
 
 import { Cache, Context, Duration, Effect, Layer, Schedule, Schema, Scope } from "effect"
 import { ChildProcess } from "effect/process"
-import { and, asc, desc, eq, gte, isNotNull, isNull, lt, lte, ne, sql } from "drizzle-orm"
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, lte, ne, sql } from "drizzle-orm"
 import path, { type PlatformPath } from "path"
 import { AbsolutePath } from "./schema.js"
 import { Bus } from "./bus.js"
@@ -211,8 +211,31 @@ const layer = Layer.effect(
             .where(and(eq(WorktreeTable.project_id, item.projectID), eq(WorktreeTable.directory, item.directory)))
             .get()
             .pipe(Effect.orDie)
-          if (stored) return
           const directory = AbsolutePath.make(yield* fs.resolve(item.directory))
+          const targetDirs = directory === item.directory ? [item.directory] : [item.directory, directory]
+          const priorWorktrees = yield* db
+            .select({ id: WorktreeTable.project_id })
+            .from(WorktreeTable)
+            .where(and(inArray(WorktreeTable.directory, targetDirs), ne(WorktreeTable.project_id, item.projectID)))
+            .all()
+            .pipe(Effect.orDie)
+          const priorProjects = yield* db
+            .select({ id: ProjectTable.id })
+            .from(ProjectTable)
+            .where(
+              and(
+                inArray(ProjectTable.worktree, targetDirs),
+                isNull(ProjectTable.time_archived),
+                ne(ProjectTable.id, item.projectID),
+                ne(ProjectTable.id, ID.global),
+              ),
+            )
+            .all()
+            .pipe(Effect.orDie)
+          const superseded = [
+            ...new Set([...priorWorktrees.map((row) => row.id), ...priorProjects.map((row) => row.id)]),
+          ].filter((id) => id !== item.projectID && id !== ID.global)
+          if (stored && superseded.length === 0) return
           const dirID = directoryID(directory)
           const markerless = yield* db
             .select({ id: ProjectTable.id, directory: ProjectTable.worktree })
@@ -237,24 +260,103 @@ const layer = Layer.effect(
               return (yield* fs.resolve(path.dirname(found[0]))) === directory
             }),
           )
+          const previous = project.previous ?? (item.projectID === dirID ? ID.global : dirID)
+          const adoptedIDs = [...new Set([...adopted.map((candidate) => candidate.id), ...superseded])].filter(
+            (id) => id !== item.projectID && id !== previous,
+          )
           yield* bus.publish(
             Worktree.Event.Resolved,
             {
               projectID: item.projectID,
               directory: item.directory,
-              previous: project.previous ?? (item.projectID === dirID ? ID.global : dirID),
-              ...(adopted.length ? { adopted: adopted.map((candidate) => candidate.id) } : {}),
+              previous,
+              ...(adoptedIDs.length ? { adopted: adoptedIDs } : {}),
             },
             {
               commit: () =>
-                db
-                  .insert(WorktreeTable)
-                  .values({ project_id: item.projectID, directory: item.directory, strategy: item.strategy })
-                  .onConflictDoNothing()
-                  .run()
-                  .pipe(Effect.orDie, Effect.asVoid),
+                Effect.gen(function* () {
+                  yield* db
+                    .insert(WorktreeTable)
+                    .values({ project_id: item.projectID, directory: item.directory, strategy: item.strategy })
+                    .onConflictDoNothing()
+                    .run()
+                    .pipe(Effect.orDie)
+                  yield* db
+                    .delete(WorktreeTable)
+                    .where(
+                      and(inArray(WorktreeTable.directory, targetDirs), ne(WorktreeTable.project_id, item.projectID)),
+                    )
+                    .run()
+                    .pipe(Effect.orDie)
+                }),
             },
           )
+          const retiredIDs = [...new Set([...superseded, ...adopted.map((candidate) => candidate.id)])].filter(
+            (id) => id !== item.projectID && id !== ID.global,
+          )
+          for (const oldID of retiredIDs) {
+            const remaining = yield* db
+              .select()
+              .from(WorktreeTable)
+              .where(eq(WorktreeTable.project_id, oldID))
+              .all()
+              .pipe(Effect.orDie)
+            if (remaining.length > 0) {
+              const replacement = remaining.find((row) => !row.strategy)
+              if (!replacement) {
+                // Without another main checkout these are linked worktrees of this repository, so they move along.
+                directories.push(
+                  ...remaining.map((row) => ({
+                    projectID: item.projectID,
+                    directory: row.directory,
+                    strategy: row.strategy ?? undefined,
+                  })),
+                )
+                continue
+              }
+              const moved = yield* db
+                .update(ProjectTable)
+                .set({ worktree: replacement.directory })
+                .where(and(eq(ProjectTable.id, oldID), inArray(ProjectTable.worktree, targetDirs)))
+                .returning()
+                .get()
+                .pipe(Effect.orDie)
+              if (moved) yield* bus.publish(ProjectSchema.Event.Updated, fromRow(moved))
+              continue
+            }
+            const archived = yield* db
+              .update(ProjectTable)
+              .set({ time_archived: now(), time_updated: sql`${ProjectTable.time_updated}` })
+              .where(and(eq(ProjectTable.id, oldID), isNull(ProjectTable.time_archived)))
+              .returning()
+              .get()
+              .pipe(Effect.orDie)
+            if (!archived) continue
+            yield* bus.publish(ProjectSchema.Event.Updated, fromRow(archived))
+            if (!archived.name && !archived.icon_url_override && !archived.icon_color && !archived.commands) continue
+            // Customizations follow the directory unless the new project already has its own.
+            const current = yield* db
+              .select()
+              .from(ProjectTable)
+              .where(eq(ProjectTable.id, item.projectID))
+              .get()
+              .pipe(Effect.orDie)
+            if (!current) continue
+            const customIcon = current.icon_url_override || current.icon_color
+            const carried = yield* db
+              .update(ProjectTable)
+              .set({
+                name: current.name ?? archived.name,
+                icon_url_override: customIcon ? current.icon_url_override : archived.icon_url_override,
+                icon_color: customIcon ? current.icon_color : archived.icon_color,
+                commands: current.commands ?? archived.commands,
+              })
+              .where(eq(ProjectTable.id, item.projectID))
+              .returning()
+              .get()
+              .pipe(Effect.orDie)
+            if (carried) yield* bus.publish(ProjectSchema.Event.Updated, fromRow(carried))
+          }
         }).pipe(Effect.ensuring(Effect.sync(() => announcing.delete(key))))
       }
       return project
